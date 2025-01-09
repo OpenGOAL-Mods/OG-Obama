@@ -209,6 +209,36 @@
   "Sign extend a 32-bit value to 64-bits"
   `(sar (shl ,x 32) 32))
 
+(defun cube-root ((arg0 float))
+  "Cube root with cool trick that I don't understand."
+  (cond
+    ((!= arg0 0.0)
+     (let* ((v1-0 arg0)
+            (a1-2 (+ (logand (shr (the-as int v1-0) 23) 255) -127))
+            (f0-1 (the-as float
+                          (logior (logand (the-as uint #x807fffff) (the-as uint v1-0)) (shl (+ (/ (the-as int a1-2) 3) 127) 23))
+                          )
+                  )
+            )
+       ;; somehow f0-1 is a reasonable approximation of cube-root.
+       ;; then we do 6 iterations of newton's method to get a more accurate answer.
+       (dotimes (v1-3 6)
+         (set! f0-1 (- f0-1
+                       (/ (- (* (* f0-1 f0-1) f0-1) arg0)
+                          (* 3.0 f0-1 f0-1)
+                          )
+                       )
+               )
+         )
+       f0-1
+       )
+     )
+    (else
+      0.0
+      )
+    )
+  )
+
 (defun rand-uint31-gen ((gen random-generator))
   "Generate a supposedly random integer.
   Note, this might not quite be right.

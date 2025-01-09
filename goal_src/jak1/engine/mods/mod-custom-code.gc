@@ -21,12 +21,160 @@
 ;; Begin function defintions.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(defenum pac-task-id
+  :type uint32
+  (none                0)
+  (keira-keys          1)
+  (keira-keys-bedroom  2)
+  (keira-keys-zoomer   3)
+  (max                 4)
+  )
+
+(deftype pac-task (structure)
+  ((id          pac-task-id)
+   (trans       vector)             ;; location of thing
+   (can-find?   (function symbol))  ;; lambda for logic for when to let player find this one
+   (on-find     (function none))    ;; lambda for logic to run when found
+   (found?      symbol)             ;; track if player found it yet
+   )
+  )
+
+(defun pac-message ((msg string))
+  (let ((s5-1 (new 'stack 'font-context
+                *font-default-matrix*
+                128
+                128
+                0.0
+                (font-color orange)
+                (font-flags shadow kerning)
+                )))
+    (set! (-> s5-1 width) (the float 228))
+    (set! (-> s5-1 height) (the float 45))
+    (set! (-> s5-1 scale) 0.5)
+    (set! (-> s5-1 flags) (font-flags shadow kerning middle large))
+    (print-game-text msg s5-1 #f 128 18)
+    )
+  (none)
+  )
+
+(define-extern *pac-task-list* (array pac-task))
+(define *pac-task-list* (the-as (array pac-task) (new 'static 'boxed-array :type pac-task :length (pac-task-id max) :allocated-length (pac-task-id max)
+  (new 'static 'pac-task
+    :id (pac-task-id none) 
+    :trans (new 'static 'vector :x 0.0 :y 0.0 :z 0.0)
+    :can-find? (lambda () #f) ;; no
+    :on-find (lambda :behavior process () 
+      (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+          (pac-message "ANDY GAVIN WAS HERE")
+          (suspend))
+      ;; exited look-around
+      (none)
+      )
+    :found? #t)
+  (new 'static 'pac-task
+    :id (pac-task-id keira-keys) 
+    :trans (new 'static 'vector :x (meters -130.7966) :y (meters 35.6664) :z (meters 206.8295))
+    :can-find? (lambda () #t) ;; freebie
+    :on-find (lambda :behavior process () 
+      (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+          (pac-message "YOU STOLE KEIRA'S KEYS!")
+          (suspend))
+      ;; exited look-around
+      (none)
+      )
+    :found? #f)
+  (new 'static 'pac-task
+    :id (pac-task-id keira-keys-bedroom) 
+    :trans (new 'static 'vector :x (meters -127.9810) :y (meters 35.9144) :z (meters 203.0982))
+    :can-find? (lambda () (-> *pac-task-list* (pac-task-id keira-keys) found?)) ;; need keys first
+    :on-find (lambda :behavior process () 
+      (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+          (pac-message "THE KEYS ARE FOR THE ZOOMER YOU PERV!~%SAMOS SENDS YOUR ASS BACK TO GEYSER!")
+          (suspend))
+      ;; exited look-around -> reset game idiot
+      (initialize! *game-info* 'game (the-as game-save #f) "game-start")
+      (none)
+      )
+    :found? #f)
+  (new 'static 'pac-task
+    :id (pac-task-id keira-keys-zoomer) 
+    :trans (new 'static 'vector :x (meters -140.5225) :y (meters 35.5919) :z (meters 209.2729))
+    :can-find? (lambda () (-> *pac-task-list* (pac-task-id keira-keys) found?)) ;; need keys first
+    :on-find (lambda :behavior process () 
+      (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+          (pac-message "NOW YOU'RE STEALING HER ZOOMER? DICKHEAD")
+          (suspend))
+      ;; exited look-around -> force onto zoomer
+      (send-event *target* 'change-mode 'racing #f)
+      (none)
+      )
+    :found? #f)
+  )))
+
+(defun check-point-and-click ()
+  (when (and *target* (name= (-> *target* state name) 'target-look-around)
+             (pause-allowed?)
+             (not (paused?))
+             (cpad-pressed? 0 x))
+    (let ((v-cam (new-stack-vector0))
+          (v-tmp (new-stack-vector0))
+          (task-pos-offset (new-stack-vector0))
+          (dist 0.0)
+          (off 0.0)
+          (ratio 0.0)
+          )
+      ;; figure out where we're looking
+      (vector-matrix*! v-cam (new 'static 'vector :z 1.0) (-> *math-camera* inv-camera-rot))
+
+      ;; check if any pac-tasks are find-able and in our line of sight
+      (dotimes (id (pac-task-id max))
+        (let ((found-something? #f)
+              (tsk (-> *pac-task-list* id)))
+          ;; havent found something else?
+          ;; not already found?
+          ;; allowed to be found?
+          ;; within distance threshold?
+          (when (and (not found-something?) (not (-> tsk found?)) ((-> tsk can-find?))
+                    (< (vector-vector-distance (camera-pos) (-> tsk trans)) (meters 4.0)))
+            ;; figure out how far away task is relative to camera
+            (vector-copy! task-pos-offset (-> tsk trans))
+            ;; (+! (-> task-pos-offset y) (meters 0.6)) ;; from base of orb to middle
+            (vector-! v-tmp task-pos-offset (camera-pos))
+            (set! dist (vector-length v-tmp))
+
+            ;; project in v-cam direction with length dist, then compare position to actual task
+            (vector-copy! v-tmp v-cam)
+            (vector-normalize! v-tmp dist)
+            (vector+! v-tmp (camera-pos) v-tmp)
+
+            ;; figure out how far off our projection would be
+            (set! off (vector-vector-distance v-tmp task-pos-offset))
+            ;; compute ratio scaled based on cube root of the distance to orb
+            (set! ratio (/ (cube-root dist) off))
+
+            ;; the closer we are, the less accurate the vectors need to be, so lower threshold
+            (when (> ratio 0.011)
+              (sound-play "money-pickup" :pitch -0.75)
+              (true! (-> tsk found?))
+              ;; run hook for that task
+              (process-spawn-function process (-> tsk on-find))
+              (format 0 "task ~A clicked~%" (-> tsk id))
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+
 (defun runs-every-frame ()
   ;;(increase-power-cell-by-one) This is a call to increase-power-cell-by-one defined in mod-common-functions.gc
   (if *show-input-display* (input-display-on) (input-display-off))
   ;; ensure orb-placer is spawned/killed as requested, debug menu is updated
   (when *debug-segment*
     (orb-placer-maintenance))
+
+  (check-point-and-click)
   (none))
 
 (defun runs-on-orb-pickup ((parent process-tree))
