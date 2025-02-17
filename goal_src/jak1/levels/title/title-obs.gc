@@ -387,7 +387,7 @@
       (set! (-> self target) (ppointer->handle (process-spawn logo-slave #f *jchar-sg* :to self)))
       (send-event (handle->process (-> self target)) 'blend-shape #t)
       (send-event (handle->process (-> self target)) 'origin-joint-index 33)
-      (set! (-> self sidekick) (ppointer->handle (process-spawn logo-slave #f *sidekick-sg* :to self)))
+      (set! (-> self sidekick) (the-as handle #f)) ;; (ppointer->handle (process-spawn logo-slave #f *sidekick-sg* :to self)))
       (send-event (handle->process (-> self sidekick)) 'blend-shape #t)
       (send-event (handle->process (-> self sidekick)) 'origin-joint-index 6)
       (set! (-> self anim) (-> self next-anim))

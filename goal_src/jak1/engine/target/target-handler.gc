@@ -90,14 +90,14 @@
     (('sidekick)
      (cond
        ((and (-> arg3 param 0) (not (-> self sidekick)))
-        (let ((gp-2 (get-process *default-dead-pool* sidekick #x4000)))
-          (set! v0-0
-                (when gp-2
-                  (let ((t9-21 (method-of-type sidekick activate)))
-                    (t9-21 (the-as sidekick gp-2) self 'sidekick (the-as pointer #x70004000)))
-                  (run-now-in-process gp-2 init-sidekick)
-                  (-> gp-2 ppointer))))
-        (set! (-> self sidekick) (the-as (pointer sidekick) v0-0))
+        ;; (let ((gp-2 (get-process *default-dead-pool* sidekick #x4000)))
+        ;;   (set! v0-0
+        ;;         (when gp-2
+        ;;           (let ((t9-21 (method-of-type sidekick activate)))
+        ;;             (t9-21 (the-as sidekick gp-2) self 'sidekick (the-as pointer #x70004000)))
+        ;;           (run-now-in-process gp-2 init-sidekick)
+        ;;           (-> gp-2 ppointer))))
+        ;; (set! (-> self sidekick) (the-as (pointer sidekick) v0-0))
         v0-0)
        ((and (not (-> arg3 param 0)) (-> self sidekick))
         (deactivate (-> self sidekick 0))

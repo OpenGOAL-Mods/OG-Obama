@@ -1270,7 +1270,7 @@
   (set! (-> self control unknown-vector52 quad) (-> self control trans quad))
   (+! (-> self control unknown-vector52 y) -819200.0)
   (set! (-> self align) (new 'process 'align-control self))
-  (set! (-> self sidekick) (process-spawn sidekick :init init-sidekick :from *16k-dead-pool* :to self))
+  (set! (-> self sidekick) #f) ;; (process-spawn sidekick :init init-sidekick :from *16k-dead-pool* :to self))
   (set! (-> self manipy) (the-as (pointer manipy) #f))
   (set! (-> self event-hook) target-generic-event-handler)
   (set! (-> self current-level) #f)
