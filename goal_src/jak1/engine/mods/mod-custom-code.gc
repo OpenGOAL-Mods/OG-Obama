@@ -21,6 +21,57 @@
 ;; Begin function defintions.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(defenum pac-item-id
+  :type uint32
+  (none             0)
+  (keira-keys       1)
+  )
+(defconstant *pac-items-max* 32)
+
+(define-extern *pac-item-names* (array string))
+(define *pac-item-names* (the-as (array string) (new 'static 'boxed-array :type string :length *pac-items-max* :allocated-length *pac-items-max*
+  "NONE"
+  "KEIRA\c12S KEYS"
+  )))
+
+;; current available items
+(define-extern *pac-items* (array pac-item-id))
+(define *pac-items* (the-as (array pac-item-id) (new 'static 'boxed-array :type pac-item-id :length *pac-items-max* :allocated-length *pac-items-max*)))
+
+(define *pac-item-count* 0)
+(define *selected-pac-item-idx* -1)
+
+(defun add-pac-item ((item pac-item-id))
+  (when (< *pac-item-count* *pac-items-max*)
+    (set! (-> *pac-items* *pac-item-count*) item)
+    (+! *pac-item-count* 1)
+    )
+  (none)
+  )
+
+(defun remove-pac-item ((item pac-item-id))
+  ;; find item
+  (let ((idx -1))
+    (dotimes (i *pac-item-count*)
+      (if (= (-> *pac-items* i) item)
+        (set! idx i)))
+
+    (when (>= idx 0)
+      ;; item was found, remove it
+      (while (< idx (- *pac-item-count* 1))
+        ;; shift items left
+        (set! (-> *pac-items* idx) (-> *pac-items* (+ idx 1)))
+        (+! idx 1)
+        )
+      (when (> *pac-item-count* 0)
+        ;; reduce overall count
+        (-! *pac-item-count* 1)
+        )
+      )
+    )
+  (none)
+  )
+
 (defenum pac-task-id
   :type uint32
   (none                0)
@@ -42,13 +93,13 @@
 (defun pac-message ((msg string))
   (let ((s5-1 (new 'stack 'font-context
                 *font-default-matrix*
-                128
-                128
+                0
+                136
                 0.0
                 (font-color orange)
                 (font-flags shadow kerning)
                 )))
-    (set! (-> s5-1 width) (the float 228))
+    (set! (-> s5-1 width) (the float 512))
     (set! (-> s5-1 height) (the float 45))
     (set! (-> s5-1 scale) 0.5)
     (set! (-> s5-1 flags) (font-flags shadow kerning middle large))
@@ -77,19 +128,22 @@
     :can-find? (lambda () #t) ;; freebie
     :on-find (lambda :behavior process () 
       (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
-          (pac-message "YOU STOLE KEIRA'S KEYS!")
+          (pac-message "YOU STOLE KEIRA\c12S KEYS!")
           (suspend))
       ;; exited look-around
+      (add-pac-item (pac-item-id keira-keys))
       (none)
       )
     :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id keira-keys-bedroom) 
     :trans (new 'static 'vector :x (meters -127.9810) :y (meters 35.9144) :z (meters 203.0982))
-    :can-find? (lambda () (-> *pac-task-list* (pac-task-id keira-keys) found?)) ;; need keys first
+    :can-find? (lambda () ;; need keys selected first
+      (and (>= *selected-pac-item-idx* 0)
+           (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id keira-keys))))
     :on-find (lambda :behavior process () 
       (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
-          (pac-message "THE KEYS ARE FOR THE ZOOMER YOU PERV!~%SAMOS SENDS YOUR ASS BACK TO GEYSER!")
+          (pac-message "THE KEYS ARE FOR THE ZOOMER YOU PERV! SAMOS SENDS YOUR ASS BACK TO GEYSER!")
           (suspend))
       ;; exited look-around -> reset game idiot
       (initialize! *game-info* 'game (the-as game-save #f) "game-start")
@@ -99,10 +153,12 @@
   (new 'static 'pac-task
     :id (pac-task-id keira-keys-zoomer) 
     :trans (new 'static 'vector :x (meters -140.5225) :y (meters 35.5919) :z (meters 209.2729))
-    :can-find? (lambda () (-> *pac-task-list* (pac-task-id keira-keys) found?)) ;; need keys first
+    :can-find? (lambda () ;; need keys selected first
+      (and (>= *selected-pac-item-idx* 0)
+           (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id keira-keys))))
     :on-find (lambda :behavior process () 
       (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
-          (pac-message "NOW YOU'RE STEALING HER ZOOMER? DICKHEAD")
+          (pac-message "NOW YOU\c12RE STEALING HER ZOOMER? DICKHEAD")
           (suspend))
       ;; exited look-around -> force onto zoomer
       (send-event *target* 'change-mode 'racing #f)
@@ -111,58 +167,100 @@
     :found? #f)
   )))
 
+(define *pac-string* (new 'global 'string 128 (the-as string #f)))
 (defun check-point-and-click ()
-  (when (and *target* (name= (-> *target* state name) 'target-look-around)
-             (pause-allowed?)
-             (not (paused?))
-             (cpad-pressed? 0 x))
-    (let ((v-cam (new-stack-vector0))
-          (v-tmp (new-stack-vector0))
-          (task-pos-offset (new-stack-vector0))
-          (dist 0.0)
-          (off 0.0)
-          (ratio 0.0)
-          )
-      ;; figure out where we're looking
-      (vector-matrix*! v-cam (new 'static 'vector :z 1.0) (-> *math-camera* inv-camera-rot))
+  (cond
+    ((and *target* (name= (-> *target* state name) 'target-look-around))
+      ;; first person
+      (when (and (pause-allowed?)
+                 (not (paused?)))
+        ;; dpad left/right to select item
+        (when (cpad-pressed? 0 left)
+          (-! *selected-pac-item-idx* 1))
+        (when (cpad-pressed? 0 right)
+          (+! *selected-pac-item-idx* 1))
+        ;; check under/overflow
+        (when (= *selected-pac-item-idx* -2)
+          (set! *selected-pac-item-idx* (- *pac-item-count* 1)))
+        (when (= *selected-pac-item-idx* *pac-item-count*)
+          (set! *selected-pac-item-idx* -1))
+        ;; print selected item
+        (let ((s5-1 (new 'stack 'font-context
+                        *font-default-matrix*
+                        0
+                        200
+                        0.0
+                        (font-color orange)
+                        (font-flags shadow kerning middle large)
+                        )))
+            (cond
+              ((>= *selected-pac-item-idx* 0)
+                (format (clear *pac-string*) "SELECTED ITEM: ~S" (-> *pac-item-names* (-> *pac-items* *selected-pac-item-idx*))))
+              (else
+                (format (clear *pac-string*) "SELECTED ITEM: NONE"))
+              )
+            (set! (-> s5-1 width) (the float 512))
+            (set! (-> s5-1 height) (the float 45))
+            (set! (-> s5-1 scale) 0.5)
+            (set! (-> s5-1 flags) (font-flags shadow kerning middle large))
+            (print-game-text *pac-string* s5-1 #f 128 18)
+            )
 
-      ;; check if any pac-tasks are find-able and in our line of sight
-      (dotimes (id (pac-task-id max))
-        (let ((found-something? #f)
-              (tsk (-> *pac-task-list* id)))
-          ;; havent found something else?
-          ;; not already found?
-          ;; allowed to be found?
-          ;; within distance threshold?
-          (when (and (not found-something?) (not (-> tsk found?)) ((-> tsk can-find?))
-                    (< (vector-vector-distance (camera-pos) (-> tsk trans)) (meters 4.0)))
-            ;; figure out how far away task is relative to camera
-            (vector-copy! task-pos-offset (-> tsk trans))
-            ;; (+! (-> task-pos-offset y) (meters 0.6)) ;; from base of orb to middle
-            (vector-! v-tmp task-pos-offset (camera-pos))
-            (set! dist (vector-length v-tmp))
+        (when (cpad-pressed? 0 x)
+          (let ((v-cam (new-stack-vector0))
+                (v-tmp (new-stack-vector0))
+                (task-pos-offset (new-stack-vector0))
+                (dist 0.0)
+                (off 0.0)
+                (ratio 0.0)
+                )
+            ;; figure out where we're looking
+            (vector-matrix*! v-cam (new 'static 'vector :z 1.0) (-> *math-camera* inv-camera-rot))
 
-            ;; project in v-cam direction with length dist, then compare position to actual task
-            (vector-copy! v-tmp v-cam)
-            (vector-normalize! v-tmp dist)
-            (vector+! v-tmp (camera-pos) v-tmp)
+            ;; check if any pac-tasks are find-able and in our line of sight
+            (dotimes (id (pac-task-id max))
+              (let ((found-something? #f)
+                    (tsk (-> *pac-task-list* id)))
+                ;; havent found something else?
+                ;; not already found?
+                ;; allowed to be found?
+                ;; within distance threshold?
+                (when (and (not found-something?) (not (-> tsk found?)) ((-> tsk can-find?))
+                          (< (vector-vector-distance (camera-pos) (-> tsk trans)) (meters 4.0)))
+                  ;; figure out how far away task is relative to camera
+                  (vector-copy! task-pos-offset (-> tsk trans))
+                  ;; (+! (-> task-pos-offset y) (meters 0.6)) ;; from base of orb to middle
+                  (vector-! v-tmp task-pos-offset (camera-pos))
+                  (set! dist (vector-length v-tmp))
 
-            ;; figure out how far off our projection would be
-            (set! off (vector-vector-distance v-tmp task-pos-offset))
-            ;; compute ratio scaled based on cube root of the distance to orb
-            (set! ratio (/ (cube-root dist) off))
+                  ;; project in v-cam direction with length dist, then compare position to actual task
+                  (vector-copy! v-tmp v-cam)
+                  (vector-normalize! v-tmp dist)
+                  (vector+! v-tmp (camera-pos) v-tmp)
 
-            ;; the closer we are, the less accurate the vectors need to be, so lower threshold
-            (when (> ratio 0.011)
-              (sound-play "money-pickup" :pitch -0.75)
-              (true! (-> tsk found?))
-              ;; run hook for that task
-              (process-spawn-function process (-> tsk on-find))
-              (format 0 "task ~A clicked~%" (-> tsk id))
+                  ;; figure out how far off our projection would be
+                  (set! off (vector-vector-distance v-tmp task-pos-offset))
+                  ;; compute ratio scaled based on cube root of the distance to orb
+                  (set! ratio (/ (cube-root dist) off))
+
+                  ;; the closer we are, the less accurate the vectors need to be, so lower threshold
+                  (when (> ratio 0.011)
+                    (sound-play "money-pickup" :pitch -0.75)
+                    (true! (-> tsk found?))
+                    ;; run hook for that task
+                    (process-spawn-function process (-> tsk on-find))
+                    (format 0 "task ~A clicked~%" (-> tsk id))
+                    )
+                  )
+                )
               )
             )
           )
         )
+      )
+    (else
+      ;; not first person, reset tings
+      (set! *selected-pac-item-idx* -1)
       )
     )
   )
