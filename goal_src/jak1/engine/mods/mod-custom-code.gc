@@ -263,6 +263,7 @@
       (set! *selected-pac-item-idx* -1)
       )
     )
+    (none)
   )
 
 (defun runs-every-frame ()
@@ -273,6 +274,197 @@
     (orb-placer-maintenance))
 
   (check-point-and-click)
+
+ (when (not (process-by-name "geyser-fuck-you-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -1179.68 -10 819.968) ;; geyser wall 1
+     (set-vector-meters! (-> verts 1) -1077.64 -10 1011.88)
+     (blocking-plane-b-spawn-simple verts (meters 100.0) "geyser-fuck-you-1")
+     )
+   )
+
+   (when (not (process-by-name "geyser-fuck-you-2" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -1165.51 -10 816.478) ;; geyser wall 2
+     (set-vector-meters! (-> verts 1) -1212.62 -10 844.786)
+     (blocking-plane-b-spawn-simple verts (meters 50.0) "geyser-fuck-you-2")
+     )
+   )
+
+      (when (not (process-by-name "geyser-lurker-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -1224.01 -10 961.728) ;; geyser wall for lurker
+     (set-vector-meters! (-> verts 1) -1176.49 -10 1059.15)
+     (blocking-plane-b-spawn-simple verts (meters 150.0) "geyser-lurker-1")
+     )
+   )
+
+      (when (not (process-by-name "geyser-lurker-2" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -1206.66 26.4519 1069.83) ;; geyser wall for the people who think theyre cool and get around my wall
+     (set-vector-meters! (-> verts 1) -1153.12 26.4519 1050.34)
+     (blocking-plane-b-spawn-simple verts (meters 90.0) "geyser-lurker-2")
+     )
+   )
+
+      (when (not (process-by-name "geyser-low-eco-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -1192.44 37.6995 894.192) ;; wall for the eco door
+     (set-vector-meters! (-> verts 1) -1313.73 37.6995 894.192)
+     (blocking-plane-b-spawn-simple verts (meters 60.0) "geyser-low-eco-1")
+     )
+   )
+
+      (when (not (process-by-name "geyser-low-eco-2" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -1254.34 12.1857 894.192) ;; wall for the eco door
+     (set-vector-meters! (-> verts 1) -1357.2 12.1857 894.192)
+     (blocking-plane-b-spawn-simple verts (meters 50.0) "geyser-low-eco-2")
+     )
+   )   
+
+      (when (not (process-by-name "geyser-low-eco-3" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -1257.33 19.3017 896.462) ;; wall for the eco door
+     (set-vector-meters! (-> verts 1) -1300.73 19.3017 862.565)
+     (blocking-plane-b-spawn-simple verts (meters 80.0) "geyser-low-eco-3")
+     )
+   )   
+
+      (when (not (process-by-name "misty-fuck-off-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) 41.0434 -21.1968 850.777) ;; wall near muse
+     (set-vector-meters! (-> verts 1) -30.8936 -21.1968 909.031)
+     (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-fuck-off-1")
+     )
+   )   
+      (when (not (process-by-name "misty-fuck-off-2" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) 113.951 -21.1968 937.721) ;; wall near muse
+     (set-vector-meters! (-> verts 1) 38.6176 -21.1968 851.06)
+     (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-fuck-off-2")
+     )
+   )
+
+      (when (not (process-by-name "misty-wall-near-fly-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -27.3462 -24.4217 913.796) ;; wall near fly
+     (set-vector-meters! (-> verts 1) -127.903 -24.4217 935.171)
+     (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-wall-near-fly-1")
+     )
+   )     
+
+      (when (not (process-by-name "misty-wall-near-fly-2" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -91.5934 -24.4217 935.58) ;; wall near fly
+     (set-vector-meters! (-> verts 1) -109.477 -24.4217 910.966)
+     (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-wall-near-fly-2")
+     )
+   )   
+
+      (when (not (process-by-name "misty-eco-door-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -130.504 36.4756 939.383) ;; wall near eco door
+     (set-vector-meters! (-> verts 1) -181.018 36.4756 901.318)
+     (blocking-plane-b-spawn-simple verts (meters 20.0) "misty-eco-door-1")
+     )
+   )  
+
+      (when (not (process-by-name "misty-eco-door-2" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -129.548 23.6158 922.738) ;; wall near eco door
+     (set-vector-meters! (-> verts 1) -150.798 23.6158 906.726)
+     (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-2")
+     )
+   )
+
+      (when (not (process-by-name "misty-eco-door-3" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -146.74 23.6158 901.216) ;; wall near eco door
+     (set-vector-meters! (-> verts 1) -162.001 23.6158 923.011)
+     (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-3")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-eco-door-4" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -178.631 24.8461 902.651) ;; wall near eco door
+     (set-vector-meters! (-> verts 1) -229.565 24.8461 899.983)
+     (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-4")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-eco-door-5" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -105.324 24.8461 909.849) ;; wall near eco door
+     (set-vector-meters! (-> verts 1) -134.13 24.8461 919.209)
+     (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-5")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-eco-pool-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -145.004 23.6158 1010.03) ;; wall near eco pool
+     (set-vector-meters! (-> verts 1) -123.09 23.6158 967.016)
+     (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-pool-1")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-eco-pool-2" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -143.174 49.491 971.571) ;; wall near eco pool
+     (set-vector-meters! (-> verts 1) -157.008 49.491 998.721)
+     (blocking-plane-b-spawn-simple verts (meters 30.0) "misty-eco-pool-2")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-eco-pool-3" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -132.161 42.4494 971.982) ;; wall near eco pool
+     (set-vector-meters! (-> verts 1) -124.854 42.4494 974.788)
+     (blocking-plane-b-spawn-simple verts (meters 30.0) "misty-eco-pool-3")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-eco-pool-4" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -166.318 40.799 1001.12) ;; wall near eco pool
+     (set-vector-meters! (-> verts 1) -173.782 40.799 1007.17)
+     (blocking-plane-b-spawn-simple verts (meters 10.0) "misty-eco-pool-4")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-eco-pool-5" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -174.866 46.8865 985.506) ;; wall near eco pool
+     (set-vector-meters! (-> verts 1) -167.958 46.8865 1007.42)
+     (blocking-plane-b-spawn-simple verts (meters 10.0) "misty-eco-pool-5")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-arena-lurker-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -163.638 -0.947105 1005.54) ;; wall that blocks your path with the lurker
+     (set-vector-meters! (-> verts 1) -255.722 -0.947105 973.837)
+     (blocking-plane-b-spawn-simple verts (meters 55.0) "misty-arena-lurker-1")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-dont-go-up-there-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -207.762 -9.79519 1016.81) ;; me finding the dumbest ways to get around shit
+     (set-vector-meters! (-> verts 1) -164.597 -9.79519 1043.78)
+     (blocking-plane-b-spawn-simple verts (meters 75.0) "misty-dont-go-up-there-1")
+     )
+   ) 
+
+      (when (not (process-by-name "misty-wall-to-zoomer-area-1" *active-pool*))
+  (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+     (set-vector-meters! (-> verts 0) -49.8088 -30.3039 1030.5) ;; wall that blocks your path to the zoomer area
+     (set-vector-meters! (-> verts 1) -210.926 -30.3039 1215.88)
+     (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-wall-to-zoomer-area-1")
+     )
+   ) 
   (none))
 
 (defun runs-on-orb-pickup ((parent process-tree))

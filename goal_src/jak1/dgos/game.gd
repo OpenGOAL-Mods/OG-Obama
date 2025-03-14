@@ -369,6 +369,6 @@
   "flut-saddle-ag.go"
   "eichar-flut+0-ag.go"
   ;; keep blocking-plane stuff loaded
-  "blocking-plane.o"
+  "blocking-plane-b.o"
   "ef-plane-ag.go"
  ))
