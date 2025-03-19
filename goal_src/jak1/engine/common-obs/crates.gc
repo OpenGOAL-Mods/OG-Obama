@@ -805,10 +805,12 @@
   (case (-> this fact pickup-type)
     (((pickup-type buzzer))
      (set! (-> this type) crate-buzzer)
+     (deactivate this)
      (when (= (-> this look) 'wood)
        (set! (-> this look) 'iron)
        (set! (-> this defense) 'iron)))
-    (else (when (= (-> this look) 'iron) (set! (-> this look) 'wood) (set! (-> this defense) 'wood))))
+    (else (when (= (-> this look) 'iron) (set! (-> this look) 'wood) (set! (-> this defense) 'wood))
+    (if (pickup-type money) (set! (-> this fact pickup-amount) 0.0))))
   (none))
 
 (defmethod art-init ((this crate))
