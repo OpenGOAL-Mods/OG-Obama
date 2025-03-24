@@ -794,7 +794,7 @@
   (process-drawable-from-entity! this (-> this entity))
   (initialize-params this 0 (the-as float 1024.0))
   (update-transforms! (-> this root))
-  (go (method-of-object this die))
+  (go (method-of-object this wait))
   (none))
 
 (defbehavior money-init-by-other money ((arg0 vector) (arg1 vector) (arg2 fact-info) (arg3 entity-actor))
@@ -1157,7 +1157,7 @@
   (initialize-params this 0 (the-as float 1024.0))
   (logclear! (-> this fact options) (fact-options can-collect))
   (update-transforms! (-> this root))
-  (go (method-of-object this die))
+  (go (method-of-object this wait))
   (none))
 
 (defbehavior fuel-cell-init-by-other fuel-cell ((arg0 vector) (arg1 vector) (arg2 fact-info) (arg3 entity-actor))

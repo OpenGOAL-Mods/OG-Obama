@@ -241,12 +241,13 @@
     :part #f)
   (new 'static 'pac-task
     :id (pac-task-id geyser-lurker) 
-    :trans (new 'static 'vector :x (meters -1208.82) :y (meters 15.12) :z (meters 992.87)) ;; near first cell
+    :trans (new 'static 'vector :x (meters -1208.82) :y (meters 17.2) :z (meters 992.87)) ;; near first cell
     :can-find? (lambda () #t)
     :on-find (lambda :behavior process ((this pac-task))
       (cond
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-rock)))
           (true! (-> this found?))
+          (send-event (the babak-dummy (process-by-name "geyser-babak" *entity-pool*)) 'instant-death)
           (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
             (pac-message "YOU THROW THE ROCK AT THE LURKER AND KILL IT!")
             (suspend))
@@ -435,7 +436,7 @@
                     (sound-play "money-pickup" :pitch -0.75)
                     ;; run hook for that task
                     (process-spawn-function process (-> tsk on-find) tsk)
-                    (format 0 "task ~A clicked~%" (-> tsk id))
+                    (format 0 "task ~D clicked~%" (-> tsk id))
                     )
                   )
                 )
@@ -514,6 +515,14 @@
     )
 
   (when (not (-> *pac-task-list* (pac-task-id geyser-lurker) found?))
+    (when (not (process-by-name "geyser-babak" *entity-pool*))
+      (let ((trans (new-stack-vector0))
+            (quat (new-stack-vector0)))
+        (set-vector-meters! trans -1208.82 15.12 992.87)
+        (set-vector! quat -0.0000 0.6625 0.0000 -0.7490)
+        (process-spawn babak-dummy trans quat :to *entity-pool* :name "geyser-babak"))
+      )
+
     (when (not (process-by-name "geyser-lurker-1" *active-pool*))
       (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
         (set-vector-meters! (-> verts 0) -1224.01 -10 961.728) ;; geyser wall for lurker

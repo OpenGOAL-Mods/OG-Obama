@@ -709,7 +709,7 @@
 ;; method 27 level
 
 ;; method 10 level
-(defmethod is-object-visible? ((this level) (arg0 int))
+(defmethod is-object-visible? ((this level) (arg0 int) (actor entity))
   "Is arg0 visible? Note that this will return #f if the visibility data is not loaded."
   ;; og:mod-base anything thats not a vanilla level -> always show actors
   (case (-> this name)
@@ -743,6 +743,15 @@
     (else
      ;; some custom level -> return true
      (return #t)))
+  
+  ;; hack to force visibility
+  (case (-> (the entity-actor actor) etype symbol)
+    (('money 'eco 'ecovent 'ventblue 'crate-buzzer 'fuel-cell)
+      (return #f))
+    (('babak-dummy) ;; dont think we need this actually
+      (return #t))
+    )
+
   ;; og:preserve-this pc port added option to show every actor regardless
   (with-pc
     (if (not (-> *pc-settings* ps2-actor-vis?)) (return #t)))

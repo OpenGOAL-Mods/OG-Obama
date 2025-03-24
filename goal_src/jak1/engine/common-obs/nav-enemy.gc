@@ -491,7 +491,8 @@ nav-enemy-default-event-handler
       (set! (-> self state-timeout) (seconds 1)))
   :trans
     (behavior ()
-      (if (and (and *target*
+      (if (and (not (logtest? (-> self nav-enemy-flags) (nav-enemy-flags disable-patrol))) ;; no patrol if disabled
+               (and *target*
                     (>= (-> self enemy-info idle-distance)
                         (vector-vector-distance (-> self collide-info trans) (-> *target* control trans))))
                (time-elapsed? (-> self state-time) (-> self state-timeout))
@@ -1120,10 +1121,17 @@ nav-enemy-default-event-handler
                245760.0))
     (set! (-> this draw shadow-ctrl) *nav-enemy-dummy-shadow-control*))
   (set! (-> this align) (new 'process 'align-control this))
-  (set! (-> this nav) (new 'process 'nav-control (-> this collide-info) 16 (-> arg0 nav-nearest-y-threshold)))
-  (logior! (-> this nav flags) (nav-control-flags display-marks navcf3 navcf5 navcf6 navcf7))
-  (set! (-> this nav gap-event) 'jump)
-  (nav-control-method-26 (-> this nav))
+  (case (-> this type symbol)
+    (('babak-dummy)
+      ;; dont do navmesh stuff
+      )
+    (else
+      (set! (-> this nav) (new 'process 'nav-control (-> this collide-info) 16 (-> arg0 nav-nearest-y-threshold)))
+      (logior! (-> this nav flags) (nav-control-flags display-marks navcf3 navcf5 navcf6 navcf7))
+      (set! (-> this nav gap-event) 'jump)
+      (nav-control-method-26 (-> this nav))
+      )
+    )
   (set! (-> this path) (new 'process 'path-control this 'path 0.0))
   (logior! (-> this path flags) (path-control-flag display draw-line draw-point draw-text))
   (set! (-> this enemy-info)
