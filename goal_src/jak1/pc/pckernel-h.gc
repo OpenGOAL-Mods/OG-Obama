@@ -378,7 +378,7 @@
   (set! (-> obj ps2-parts?) #f)
   (set! (-> obj ps2-music?) #t)
   (set! (-> obj ps2-se?) #t)
-  (set! (-> obj ps2-hints?) #t)
+  (set! (-> obj ps2-hints?) #f)
   (set! (-> obj ps2-shadow?) #f)
   (set! (-> obj ps2-lod-dist?) #f)
   (set! (-> obj force-envmap?) #t)
