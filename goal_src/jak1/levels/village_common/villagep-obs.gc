@@ -386,6 +386,9 @@
          (when (pressable? self)
            (basebutton-method-29 self (-> self event-going-down) (-> self notify-actor))
            (go-virtual basebutton-going-down)))
+        (('trigger)
+           (basebutton-method-29 self (-> self event-going-down) (-> self notify-actor))
+           (go-virtual basebutton-going-down))
         (('hide) (send-event (handle->process (-> self warp)) message))
         (else ((-> (method-of-type basebutton basebutton-up-idle) event) proc argc message block))))
   :enter
