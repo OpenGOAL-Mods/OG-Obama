@@ -46,7 +46,7 @@
   (navenmf28 28)
   (navenmf29 29)
   (navenmf30 30)
-  (navenmf31 31))
+  (disable-patrol 31))
 
 ;; DECOMP BEGINS
 

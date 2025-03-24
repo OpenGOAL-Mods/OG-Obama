@@ -6,6 +6,7 @@
   "tpage-1310.go"
   "tpage-1308.go"
   "tpage-775.go"
+  "babak-ag.go"
   "ecovalve-ag.go"
   "jng-iris-door-ag.go"
   "plat-eco-ag.go"

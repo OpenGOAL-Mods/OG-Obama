@@ -18,6 +18,26 @@
   :longest-edge (meters 1)
   :shadow babak-shadow-mg)
 
+(deftype babak-dummy (babak) ())
+
+(defbehavior babak-dummy-init-by-other babak-dummy ((trans vector) (quat vector))
+  (initialize-collision self)
+  (logior! (-> self mask) (process-mask actor-pause))
+  (set! (-> self collide-info trans quad) (-> trans quad))
+  (set! (-> self event-param-point quad) (-> trans quad))
+  (set! (-> self root quat quad) (-> quat quad))
+  ;; (let ((s3-1 (vector-! (new 'stack-no-clear 'vector) arg2 arg1)))
+  ;;   (set! (-> s3-1 y) 0.0)
+  ;;   (vector-normalize! s3-1 1.0)
+  ;;   (forward-up->quaternion (-> self collide-info quat) s3-1 *up-vector*))
+  (vector-identity! (-> self collide-info scale))
+  ;; (set! (-> self entity) (-> arg0 entity))
+  (nav-enemy-method-48 self)
+  (logclear! (-> self nav-enemy-flags) (nav-enemy-flags navenmf12 navenmf5))
+  (logior! (-> self nav-enemy-flags) (nav-enemy-flags navenmf1 disable-patrol))
+  (go-virtual nav-enemy-idle)
+  (none))
+
 (defstate nav-enemy-patrol (babak)
   :virtual #t
   :code

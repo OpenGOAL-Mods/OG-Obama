@@ -918,7 +918,6 @@
 
 (deftype crate-buzzer (crate) ())
 
-
 (defmethod art-init ((this crate-buzzer))
   (let ((t9-0 (method-of-type crate art-init))) (t9-0 this))
   (set! (-> this part) (create-launch-control (-> *part-group-id-table* 74) this))
