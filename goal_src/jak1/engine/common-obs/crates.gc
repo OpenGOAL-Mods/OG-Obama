@@ -447,7 +447,11 @@
 
 (defbehavior crate-standard-event-handler crate ((arg0 process) (arg1 int) (arg2 symbol) (arg3 event-message-block))
   (case arg2
+    (('break)
+      (go-virtual die #f 0)
+      )
     (('attack)
+    ;;  (format 0 "crate attack ~A ~A ~%" (-> self defense) (-> arg3 param 1))
      (let ((s4-0 (-> arg3 param 2))
            (s5-0 (-> arg3 param 3)))
        (case (-> self defense)
@@ -761,6 +765,15 @@
 (defmethod init-from-entity! ((this crate) (arg0 entity-actor))
   (params-init this arg0)
   (art-init this)
+  ;; override stuff for crate with key in geyser
+  (when (name= (-> this name) 'crate-2968)
+    (set! (-> this fact pickup-type) (pickup-type money))
+    (set! (-> this fact pickup-amount) 0.0)
+    (set! (-> this defense) 'steel)
+    (set! (-> this look) 'iron)
+    (logior! (-> this fact options) (fact-options indestructible))
+    (set! (-> this root root-prim prim-core offense) (collide-offense indestructible))
+    )
   (check-dead this)
   (none))
 
@@ -809,8 +822,10 @@
      (when (= (-> this look) 'wood)
        (set! (-> this look) 'iron)
        (set! (-> this defense) 'iron)))
-    (else (when (= (-> this look) 'iron) (set! (-> this look) 'wood) (set! (-> this defense) 'wood))
-    (if (pickup-type money) (set! (-> this fact pickup-amount) 0.0))))
+    (else 
+      (when (= (-> this look) 'iron) (set! (-> this look) 'wood) (set! (-> this defense) 'wood))
+      ;; no orba crate
+      (if (pickup-type money) (set! (-> this fact pickup-amount) 0.0))))
   (none))
 
 (defmethod art-init ((this crate))

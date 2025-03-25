@@ -20,12 +20,13 @@
 
 (deftype babak-dummy (babak) ())
 
-(defbehavior babak-dummy-init-by-other babak-dummy ((trans vector) (quat vector))
+(defbehavior babak-dummy-init-by-other babak-dummy ((trans vector) (quat quaternion))
   (initialize-collision self)
-  (logior! (-> self mask) (process-mask actor-pause))
+  (logior! (-> self mask) (process-mask enemy pause))
+  (process-mask-clear! (-> self mask) actor-pause)
   (set! (-> self collide-info trans quad) (-> trans quad))
   (set! (-> self event-param-point quad) (-> trans quad))
-  (set! (-> self root quat quad) (-> quat quad))
+  (quaternion-copy! (-> self root quat) quat)
   ;; (let ((s3-1 (vector-! (new 'stack-no-clear 'vector) arg2 arg1)))
   ;;   (set! (-> s3-1 y) 0.0)
   ;;   (vector-normalize! s3-1 1.0)

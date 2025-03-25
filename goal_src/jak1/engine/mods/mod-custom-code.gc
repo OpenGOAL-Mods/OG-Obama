@@ -230,24 +230,29 @@
     :can-find? (lambda () #t) ;; freebie
     :on-find (lambda :behavior process ((this pac-task)) 
       (true! (-> this found?))
+      (add-pac-item (pac-item-id geyser-rock))
+      ;; remove rock actor
+      (let ((rock (process-by-name "geyser-rock-1" *active-pool*)))
+        (when rock (deactivate rock)))
       (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
           (pac-message "YOU FOUND A ROCK!")
           (suspend))
       ;; exited look-around
-      (add-pac-item (pac-item-id geyser-rock))
       (none)
       )
     :found? #f
     :part #f)
   (new 'static 'pac-task
     :id (pac-task-id geyser-lurker) 
-    :trans (new 'static 'vector :x (meters -1208.82) :y (meters 17.2) :z (meters 992.87)) ;; near first cell
+    :trans (new 'static 'vector :x (meters -1208.82) :y (meters 17.0) :z (meters 992.87)) ;; near first cell
     :can-find? (lambda () #t)
     :on-find (lambda :behavior process ((this pac-task))
       (cond
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-rock)))
           (true! (-> this found?))
-          (send-event (the babak-dummy (process-by-name "geyser-babak" *entity-pool*)) 'instant-death)
+          (remove-pac-item (pac-item-id geyser-rock))
+          (let ((lurker (process-by-name "geyser-babak-dummy-1" *active-pool*)))
+            (when lurker (send-event lurker 'instant-death)))
           (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
             (pac-message "YOU THROW THE ROCK AT THE LURKER AND KILL IT!")
             (suspend))
@@ -271,32 +276,35 @@
     :part #f)
   (new 'static 'pac-task
     :id (pac-task-id geyser-door-key) 
-    :trans (new 'static 'vector :x (meters -1168.41) :y (meters 4.09) :z (meters 912.82)) ;; in a box (TODO)
+    :trans (new 'static 'vector :x (meters -1168.41) :y (meters 5.69) :z (meters 912.82)) ;; in a box on far side beach
     :can-find? (lambda () #t) ;; freebie
     :on-find (lambda :behavior process ((this pac-task)) 
       (true! (-> this found?))
+      (add-pac-item (pac-item-id geyser-door-key))
+      (let ((box (process-by-ename "crate-2968")))
+        (when box (send-event box 'break)))
       (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
-          (pac-message "YOU FOUND A KEY!")
+          (pac-message "YOU FOUND A KEY IN THE CRATE!")
           (suspend))
       ;; exited look-around
-      (add-pac-item (pac-item-id geyser-door-key))
       (none)
       )
     :found? #f
     :part #f)
   (new 'static 'pac-task
-    :id (pac-task-id geyser-door) 
-    :trans (new 'static 'vector :x (meters -1246.07) :y (meters 27.00) :z (meters 878.60)) ;; eco door
+    :id (pac-task-id geyser-door)
+    :trans (new 'static 'vector :x (meters -1246.03) :y (meters 30.4) :z (meters 885.77)) ;; eco door
     :can-find? (lambda () #t)
     :on-find (lambda :behavior process ((this pac-task))
       (cond
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-door-key)))
           (true! (-> this found?))
+          (remove-pac-item (pac-item-id geyser-door-key))
+          (send-event (process-by-ename "tra-iris-door-1") 'trigger)
           (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
             (pac-message "YOU USED THE KEY TO UNLOCK THE DOOR")
             (suspend))
           ;; exited look-around
-          (send-event (process-by-ename "tra-iris-door-1") 'trigger)
           )
         (else
           ;; don't actually count this as found yet
@@ -317,11 +325,11 @@
     :can-find? (lambda () #t) ;; freebie
     :on-find (lambda :behavior process ((this pac-task)) 
       (true! (-> this found?))
+      (add-pac-item (pac-item-id geyser-warp-key))
       (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
           (pac-message "YOU FOUND ANOTHER KEY!")
           (suspend))
       ;; exited look-around
-      (add-pac-item (pac-item-id geyser-warp-key))
       (none)
       )
     :found? #f
@@ -334,11 +342,12 @@
       (cond
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-warp-key)))
           (true! (-> this found?))
+          (remove-pac-item (pac-item-id geyser-warp-key))
+          (send-event (process-by-ename "warp-gate-switch-8") 'trigger)
           (until (not (and *target* (name= (-> *target* state name) 'target-look-around)))
             (pac-message "YOU USED THE KEY TO UNLOCK THE WARPGATE")
             (suspend))
           ;; exited look-around
-          (send-event (process-by-ename "warp-gate-switch-8") 'trigger)
           )
         (else
           ;; don't actually count this as found yet
@@ -432,7 +441,7 @@
                   (set! ratio (/ (cube-root dist) off))
 
                   ;; the closer we are, the less accurate the vectors need to be, so lower threshold
-                  (when (> ratio 0.011)
+                  (when (> ratio 0.009)
                     (sound-play "money-pickup" :pitch -0.75)
                     ;; run hook for that task
                     (process-spawn-function process (-> tsk on-find) tsk)
@@ -497,7 +506,8 @@
                (-> *pac-task-list* (pac-task-id geyser-warp) found?))
       (send-event button 'trigger)))  
 
-  ;; invis walls
+  ;; spawn invisible walls and actors
+
   (when (not (process-by-name "geyser-fuck-you-1" *active-pool*))
     (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
       (set-vector-meters! (-> verts 0) -1179.68 -10 819.968) ;; geyser wall 1
@@ -514,13 +524,25 @@
       )
     )
 
-  (when (not (-> *pac-task-list* (pac-task-id geyser-lurker) found?))
-    (when (not (process-by-name "geyser-babak" *entity-pool*))
+  ;; geyser rock (lol)
+  (when (not (-> *pac-task-list* (pac-task-id geyser-rock) found?))
+    (when (not (process-by-name "geyser-rock-1" *active-pool*))
       (let ((trans (new-stack-vector0))
-            (quat (new-stack-vector0)))
+            (quat (new-stack-quaternion0)))
+        (set-vector-meters! trans -1334.09 4.72 1021.26)
+        (quaternion-set! quat -0.0000 0.6625 0.0000 -0.7490)
+        (process-spawn geyser-rock trans quat :to *active-pool* :name "geyser-rock-1"))
+      )
+    )
+
+  ;; geyser lurker/wall
+  (when (not (-> *pac-task-list* (pac-task-id geyser-lurker) found?))
+    (when (not (process-by-name "geyser-babak-dummy-1" *active-pool*))
+      (let ((trans (new-stack-vector0))
+            (quat (new-stack-quaternion0)))
         (set-vector-meters! trans -1208.82 15.12 992.87)
-        (set-vector! quat -0.0000 0.6625 0.0000 -0.7490)
-        (process-spawn babak-dummy trans quat :to *entity-pool* :name "geyser-babak"))
+        (quaternion-set! quat -0.0000 0.6625 0.0000 -0.7490)
+        (process-spawn babak-dummy trans quat :to *active-pool* :name "geyser-babak-dummy-1"))
       )
 
     (when (not (process-by-name "geyser-lurker-1" *active-pool*))
@@ -540,7 +562,8 @@
       )
     )
 
-  (when (not (-> *pac-task-list* (pac-task-id geyser-lurker) found?))
+  ;; geyser door/walls
+  (when (not (-> *pac-task-list* (pac-task-id geyser-door) found?))
     (when (not (process-by-name "geyser-low-eco-1" *active-pool*))
       (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -1192.44 37.6995 894.192) ;; wall for the eco door
