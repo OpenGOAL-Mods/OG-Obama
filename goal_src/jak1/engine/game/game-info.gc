@@ -142,6 +142,7 @@
   "Get the permanent storage for a game-task"
   (-> this task-perm-list data arg0))
 
+(define-extern reset-pac (function none))
 (defmethod initialize! ((this game-info) (cause symbol) (save-to-load game-save) (continue-point-override string))
   "Initialize the game-info.
     The cause can be 'dead if you die, or 'game to reset everything.
@@ -178,6 +179,7 @@
      ;; we are doing a full restart.
      ;; reset everything!
      (reset-all-hint-controls)
+     (reset-pac)
      (set-continue! this
                     (cond
                       (continue-point-override (empty) continue-point-override)

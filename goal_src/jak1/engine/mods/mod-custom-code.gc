@@ -58,6 +58,8 @@
   (geyser-rock      2)
   (geyser-door-key  3)
   (geyser-warp-key  4)
+
+  (max              5)
   )
 (defconstant *pac-items-max* 32)
 
@@ -134,7 +136,7 @@
    (can-find?   (function symbol))  ;; lambda for logic for when to let player find this one
    (on-find     (function none))    ;; lambda for logic to run when found
    (found?      symbol)             ;; track if player found it yet
-   (part        (pointer part-tracker))
+  ;;  (part        (pointer part-tracker))
    )
   )
 
@@ -170,8 +172,7 @@
       ;; exited look-around
       (none)
       )
-    :found? #t
-    :part #f)
+    :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id keira-keys) 
     :trans (new 'static 'vector :x (meters -130.7966) :y (meters 35.6664) :z (meters 206.8295))
@@ -185,8 +186,7 @@
       (add-pac-item (pac-item-id keira-keys))
       (none)
       )
-    :found? #f
-    :part #f)
+    :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id keira-keys-bedroom) 
     :trans (new 'static 'vector :x (meters -127.9810) :y (meters 35.9144) :z (meters 203.0982))
@@ -203,8 +203,7 @@
       (initialize! *game-info* 'game (the-as game-save #f) "game-start")
       (none)
       )
-    :found? #f
-    :part #f)
+    :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id keira-keys-zoomer) 
     :trans (new 'static 'vector :x (meters -140.5225) :y (meters 35.5919) :z (meters 209.2729))
@@ -221,8 +220,7 @@
       (send-event *target* 'change-mode 'racing #f)
       (none)
       )
-    :found? #f
-    :part #f)
+    :found? #f)
   ;; real
   (new 'static 'pac-task
     :id (pac-task-id geyser-rock) 
@@ -240,8 +238,7 @@
       ;; exited look-around
       (none)
       )
-    :found? #f
-    :part #f)
+    :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id geyser-lurker) 
     :trans (new 'static 'vector :x (meters -1208.82) :y (meters 17.0) :z (meters 992.87)) ;; near first cell
@@ -272,8 +269,7 @@
         )
       (none)
       )
-    :found? #f
-    :part #f)
+    :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id geyser-door-key) 
     :trans (new 'static 'vector :x (meters -1168.41) :y (meters 5.69) :z (meters 912.82)) ;; in a box on far side beach
@@ -289,8 +285,7 @@
       ;; exited look-around
       (none)
       )
-    :found? #f
-    :part #f)
+    :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id geyser-door)
     :trans (new 'static 'vector :x (meters -1246.03) :y (meters 30.4) :z (meters 885.77)) ;; eco door
@@ -317,8 +312,7 @@
         )
       (none)
       )
-    :found? #f
-    :part #f)
+    :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id geyser-warp-key) 
     :trans (new 'static 'vector :x (meters -1304.83) :y (meters 52.33) :z (meters 992.86)) ;; in 4th cell area
@@ -332,8 +326,7 @@
       ;; exited look-around
       (none)
       )
-    :found? #f
-    :part #f)
+    :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id geyser-warp) 
     :trans (new 'static 'vector :x (meters -1311.98) :y (meters 7.43) :z (meters 1063.69)) ;; warpgate button
@@ -360,9 +353,19 @@
         )
       (none)
       )
-    :found? #f
-    :part #f)
+    :found? #f)
   )))
+
+(defun reset-pac ()
+  ;; reset tasks
+  (dotimes (i (- (pac-task-id max) 1))
+    (false! (-> *pac-task-list* i found?))
+    )
+  ;; reset items
+  (dotimes (i (- (pac-item-id max) 1))
+    (remove-pac-item (the pac-item-id i)))
+  (none)
+  )
 
 (define *pac-string* (new 'global 'string 128 (the-as string #f)))
 (defun check-point-and-click ()
