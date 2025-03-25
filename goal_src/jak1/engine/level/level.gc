@@ -619,6 +619,35 @@
   "Kill the level. This won't remove it from memory."
   (case (-> this status)
     (('active 'alive)
+      (case (-> this name)
+        (('training)
+          ;; deactivate init-by-other things
+          (let ((rock (process-by-name "geyser-rock-1" *active-pool*))
+                (lock (process-by-name "geyser-lock-1" *active-pool*))
+                (key (process-by-name "geyser-warp-key-1" *active-pool*))
+                (lurker (process-by-name "geyser-babak-dummy-1" *active-pool*)))
+            (when rock (deactivate rock))
+            (when lock (deactivate lock))
+            (when key (deactivate key))
+            (when lurker (deactivate lurker))
+            )        
+          )
+        (('misty)
+          ;; deactivate init-by-other things
+          (let ((crowbar (process-by-name "geyser-crowbar-1" *active-pool*))
+                (bomb (process-by-name "geyser-bomb-1" *active-pool*))
+                (egg (process-by-name "geyser-egg-1" *active-pool*))
+                (gun (process-by-name "geyser-gun-1" *active-pool*))
+                (pokeball (process-by-name "geyser-pokeball-1" *active-pool*)))
+            (when crowbar (deactivate crowbar))
+            (when bomb (deactivate bomb))
+            (when egg (deactivate egg))
+            (when gun (deactivate gun))
+            (when pokeball (deactivate pokeball))
+            )        
+          )
+        )
+
      (format 0 "----------- kill ~A (status ~A)~%" this (-> this status))
      ;; copy data from the level to the game-info storage.  This will remember permanent level stuff, like
      ;; what you collected/completed.
@@ -748,7 +777,7 @@
   (case (-> (the entity-actor actor) etype symbol)
     (('money 'eco 'ecovent 'ventblue 'crate-buzzer 'fuel-cell)
       (return #f))
-    (('babak-dummy 'geyser-rock) ;; dont think we need this actually
+    (('babak-dummy 'geyser-rock 'geyser-lock 'geyser-warp-key) ;; dont think we need this actually
       (return #t))
     )
 

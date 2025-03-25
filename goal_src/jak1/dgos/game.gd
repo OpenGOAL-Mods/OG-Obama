@@ -346,8 +346,18 @@
   "plat-eco.o"
   "ropebridge.o"
   "ticky.o"
-  "geyser-rock.o"
+  ;; geyser custom actors
+  "geyser-actors.o"
   "geyser-rock-ag.go"
+  "geyser-lock-ag.go"
+  "geyser-warp-key-ag.go"
+  ;; misty custom actors
+  "misty-actors.o"
+  "misty-crowbar-ag.go"
+  "misty-bomb-ag.go"
+  "misty-egg-ag.go"
+  "misty-gun-ag.go"
+  "misty-pokeball-ag.go"
   "hud-classes-pc.o" ;; added
   "mod-settings.o" ;; added mod-base-change
   "mod-common-functions.o" ;; added
