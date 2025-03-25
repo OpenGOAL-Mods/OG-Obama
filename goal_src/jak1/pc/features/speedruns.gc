@@ -192,6 +192,8 @@
 (defun start-speedrun ((category speedrun-category))
   ;; randomize game id so the autosplitter knows to restart
   (update-autosplit-jak1-new-game)
+  ;; track time run was started
+  (set-time! (-> *speedrun-info* start-time))
   ;; disable hints (turned back on later for all-cutscenes category)
   (set! (-> *setting-control* default play-hints) #f)
   ;; turn on speedrun verification display and flip flag for setting up speedrun after initialize!
@@ -435,6 +437,10 @@
   (when (-> *pc-settings* speedrunner-mode?)
     ;; Update auto-splitter
     (update-autosplit-info-jak1)
+    ;; hide speedrun text after some time
+    (when (and (-> *speedrun-info* should-display?)
+               (time-elapsed? (-> *speedrun-info* start-time) (seconds 5)))
+      (hide-speedrun-display))
     ;; Draw info to the screen
     (speedrun-draw-settings)
     (enforce-speedrun-pc-settings)

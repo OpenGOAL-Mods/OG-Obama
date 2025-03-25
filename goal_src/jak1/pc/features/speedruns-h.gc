@@ -39,7 +39,8 @@
 (deftype speedrun-info-jak1 (structure)
   ((category                   speedrun-category)
    (needs-post-blackout-setup? symbol)
-   (should-display?            symbol)))
+   (should-display?            symbol)
+   (start-time                 time-frame)))
 
 (define-extern start-speedrun (function speedrun-category none))
 
