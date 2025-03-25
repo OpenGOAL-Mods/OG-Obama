@@ -748,7 +748,7 @@
   (case (-> (the entity-actor actor) etype symbol)
     (('money 'eco 'ecovent 'ventblue 'crate-buzzer 'fuel-cell)
       (return #f))
-    (('babak-dummy) ;; dont think we need this actually
+    (('babak-dummy 'geyser-rock) ;; dont think we need this actually
       (return #t))
     )
 

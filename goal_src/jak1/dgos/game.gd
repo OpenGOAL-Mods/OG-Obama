@@ -346,6 +346,8 @@
   "plat-eco.o"
   "ropebridge.o"
   "ticky.o"
+  "geyser-rock.o"
+  "geyser-rock-ag.go"
   "hud-classes-pc.o" ;; added
   "mod-settings.o" ;; added mod-base-change
   "mod-common-functions.o" ;; added

@@ -1,6 +1,8 @@
 ("TRA.DGO"
  ("training-obs.o"
   "training-part.o"
+  "geyser-rock.o"
+  "geyser-rock-ag.go"
   "tpage-1309.go"
   "tpage-1311.go"
   "tpage-1310.go"
