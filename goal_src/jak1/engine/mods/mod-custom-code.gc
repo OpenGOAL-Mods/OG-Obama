@@ -21,34 +21,6 @@
 ;; Begin function defintions.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defpartgroup group-pac-hint
-  :id 1000
-  :bounds (static-bspherem 0 0.5 0 1.5)
-  :parts
-  ((sp-item 3000 :fade-after (meters 35))))
-
-(defpart 3000
-  :init-specs
-  ((:texture (flare effects))
-   (:num 0.5)
-   (:scale-x (meters 0.5) (meters 0.5))
-   (:rot-x 4)
-   (:rot-z (degrees 0) (degrees 360))
-   (:scale-y (meters 0.1) (meters 0.8))
-   (:r 0.0 1 255.0)
-   (:g 0.0 1 255.0)
-   (:b 0.0 1 255.0)
-   (:a 0.0)
-   (:scalevel-x (meters 0.009765625))
-   (:rotvel-z (degrees -0.15) (degrees 0.3))
-   (:scalevel-y (meters 0.009765625))
-   (:fade-a 0.35555556)
-   (:timer (seconds 1))
-   (:flags (bit2 bit3 bit14))
-   (:func 'sparticle-track-root-prim)
-   (:next-time (seconds 0.3))
-   (:next-launcher 232)))
-
 (defenum pac-item-id
   :type uint32
   (none             0)
@@ -147,7 +119,7 @@
   (misty-gun              13)
   (misty-pokeball         14)
   (misty-boat             15)
-  (misty-arena-door       16)
+  (misty-door             16)
   (misty-lurker           17)
   (misty-wall             18)
   (misty-zep              19)
@@ -280,16 +252,19 @@
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-rock)))
           (true! (-> this found?))
           (remove-pac-item (pac-item-id geyser-rock))
-          (let ((lurker (process-by-name "geyser-babak-dummy-1" *active-pool*)))
-            (when lurker (send-event lurker 'instant-death)))
+          (let ((lurker (process-by-name "geyser-babak-dummy-1" *active-pool*))
+                (wall1 (process-by-name "geyser-lurker-wall-1" *active-pool*))
+                (wall2 (process-by-name "geyser-lurker-wall-2" *active-pool*)))
+            (when lurker (send-event lurker 'instant-death))
+            ;; kill blocking planes
+            (when wall1 (deactivate wall1))
+            (when wall2 (deactivate wall2))
+            )
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                      (cpad-pressed? 0 x))
             (pac-message "~6LYOU THROW THE ROCK AT THE LURKER AND KILL IT!~0L")
             (suspend))
           ;; exited look-around
-          ;; kill blocking planes
-          (deactivate (process-by-name "geyser-lurker-1" *active-pool*))
-          (deactivate (process-by-name "geyser-lurker-2" *active-pool*))
           )
         (else
           ;; don't actually count this as found yet
@@ -330,12 +305,15 @@
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-door-key)))
           (true! (-> this found?))
           (remove-pac-item (pac-item-id geyser-door-key))
-          ;; remove lock actor
-          (let ((lock (process-by-name "geyser-lock-1" *active-pool*)))
-            (when lock (deactivate lock)))
-          ;; trigger door lock
-          (let ((door (process-by-ename "tra-iris-door-1")))
-            (when door (send-event door 'trigger)))
+          ;; open door/remove lock actor
+          (let ((lock (process-by-name "geyser-lock-1" *active-pool*))
+                (door (process-by-ename "tra-iris-door-1")))
+            (when lock (deactivate lock))
+            (when door
+              (send-event door 'trigger)
+              (logior! (-> door entity extra perm status) (entity-perm-status complete))
+              )
+            )
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                      (cpad-pressed? 0 x))
             (pac-message "~6LYOU USED THE KEY TO UNLOCK THE DOOR~0L")
@@ -495,7 +473,7 @@
   (new 'static 'pac-task
     :id (pac-task-id misty-boat) 
     :trans (new 'static 'vector :x (meters 78.29) :y (meters -0.82) :z (meters 1038.98))
-    :can-find? (lambda () (-> *pac-task-list* (pac-task-id misty-lurker) found?)) ;; must beat lurker first
+    :can-find? (lambda () (-> *pac-task-list* (pac-task-id misty-zep) found?)) ;; must beat zep lurker first
     :on-find (lambda :behavior process ((this pac-task)) 
       (true! (-> this found?))
       (add-pac-item (pac-item-id misty-boat))
@@ -512,16 +490,26 @@
       )
     :found? #f)
   (new 'static 'pac-task
-    :id (pac-task-id misty-arena-door) 
-    :trans (new 'static 'vector :x (meters -167.03) :y (meters 25.93) :z (meters 907.39))
+    :id (pac-task-id misty-door) 
+    :trans (new 'static 'vector :x (meters -169.0173) :y (meters 33.1154) :z (meters 910.3052))
     :can-find? (lambda () #t)
     :on-find (lambda :behavior process ((this pac-task))
       (cond
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-crowbar)))
           (true! (-> this found?))
           (remove-pac-item (pac-item-id misty-crowbar))
-          ;; TODO
-          ;; (send-event (process-by-ename "warp-gate-switch-8") 'trigger)
+          (let ((door3 (process-by-ename "rounddoor-3"))
+                (door4 (process-by-ename "rounddoor-4"))
+                (lock (process-by-name "misty-lock-1" *active-pool*)))
+            (when door3
+              (logior! (-> door3 entity extra perm status) (entity-perm-status complete))
+              (send-event door3 'trigger))
+            (when door4
+              (logior! (-> door4 entity extra perm status) (entity-perm-status complete))
+              ;; (send-event door4 'trigger)
+              )
+            (when lock (deactivate lock))
+            )
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                      (cpad-pressed? 0 x))
             (pac-message "~6LYOU USED THE CROWBAR TO BREAK OPEN THE DOOR!~0L")
@@ -543,15 +531,18 @@
     :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id misty-lurker) 
-    :trans (new 'static 'vector :x (meters -209.68) :y (meters 27.99) :z (meters 989.69))
+    :trans (new 'static 'vector :x (meters -209.68) :y (meters 29.7) :z (meters 989.69))
     :can-find? (lambda () #t)
     :on-find (lambda :behavior process ((this pac-task))
       (cond
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-egg)))
           (true! (-> this found?))
           (remove-pac-item (pac-item-id misty-egg))
-          ;; TODO
-          ;; (send-event (process-by-ename "warp-gate-switch-8") 'trigger)
+          (let ((lurker (process-by-name "misty-bonelurker-dummy-1" *active-pool*))
+                (wall (process-by-name "misty-arena-lurker-wall-1" *active-pool*)))
+            (when wall (deactivate wall))
+            (when lurker (send-event lurker 'instant-death))
+            )
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                      (cpad-pressed? 0 x))
             (pac-message "~6LYOU THROW THE EGG AT THE LURKER AND KILL HIM!~0L")
@@ -580,8 +571,11 @@
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-bomb)))
           (true! (-> this found?))
           (remove-pac-item (pac-item-id misty-bomb))
-          ;; TODO
-          ;; (send-event (process-by-ename "warp-gate-switch-8") 'trigger)
+          (let ((hint (process-by-name "misty-hint-1" *active-pool*))
+                (wall (process-by-name "misty-wall-to-zoomer-area-wall-1" *active-pool*)))
+            (when hint (deactivate hint))
+            (when wall (deactivate wall))
+            )
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                      (cpad-pressed? 0 x))
             (pac-message "~6LYOU USE THE BOMB AND BLOW UP THE WALL!~0L")
@@ -603,15 +597,14 @@
     :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id misty-zep) 
-    :trans (new 'static 'vector :x (meters 78.29) :y (meters 4.82) :z (meters 1038.98)) ;; TODO - adjust?
+    :trans (new 'static 'vector :x (meters 76.7445) :y (meters 6.02) :z (meters 1038.7932)) ;; TODO - adjust?
     :can-find? (lambda () #t)
     :on-find (lambda :behavior process ((this pac-task))
       (cond
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-gun)))
           (true! (-> this found?))
           (remove-pac-item (pac-item-id misty-gun))
-          ;; TODO
-          ;; (send-event (process-by-ename "warp-gate-switch-8") 'trigger)
+          (let ((lurker (process-by-name "misty-balloonlurker-dummy-1" *active-pool*))) (when lurker (send-event lurker 'die)))
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                      (cpad-pressed? 0 x))
             (pac-message "~6LYOU SHOOT THE ZEPPELIN LURKER!~0L")
@@ -633,15 +626,16 @@
     :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id misty-dock) 
-    :trans (new 'static 'vector :x (meters 1.10) :y (meters 2.52) :z (meters 709.12))
+    :trans (new 'static 'vector :x (meters   4.00) :y (meters  2.51) :z (meters 716.01))
     :can-find? (lambda () #t)
     :on-find (lambda :behavior process ((this pac-task))
       (cond
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-boat)))
           (true! (-> this found?))
           (remove-pac-item (pac-item-id misty-boat))
-          ;; TODO
-          ;; (send-event (process-by-ename "warp-gate-switch-8") 'trigger)
+          (let ((hint (process-by-name "misty-hint-2" *active-pool*)))
+            (when hint (deactivate hint))
+            )
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                      (cpad-pressed? 0 x))
             (pac-message "~6LYOU PLACED THE BOAT AT THE DOCK~0L")
@@ -664,7 +658,7 @@
   (new 'static 'pac-task
     :id (pac-task-id misty-gol) 
     :trans (new 'static 'vector :x (meters 1.10) :y (meters 2.52) :z (meters 709.12)) ;; TODO
-    :can-find? (lambda () #t)
+    :can-find? (lambda () (-> *pac-task-list* (pac-task-id misty-dock) found?))
     :on-find (lambda :behavior process ((this pac-task))
       (cond
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-pokeball)))
@@ -693,7 +687,7 @@
     :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id misty-leave) 
-    :trans (new 'static 'vector :x (meters 1.10) :y (meters 2.52) :z (meters 709.12)) ;; TODO
+    :trans (new 'static 'vector :x (meters  11.45) :y (meters  5.03) :z (meters 716.93))
     :can-find? (lambda () (-> *pac-task-list* (pac-task-id misty-gol) found?)) ;; must catch gol first
     :on-find (lambda :behavior process ((this pac-task))
       (true! (-> this found?))
@@ -745,21 +739,20 @@
           (else
             (format *pac-string* "SELECTED ITEM: ~2LNONE~0L~%"))
           )
-        (format *pac-string* "SWITCH ITEM: LEFT/RIGHT~%")
-        (format *pac-string* "USE ITEM: X~%")
+        (format *pac-string* "SWITCH ITEM: DPAD LEFT / RIGHT~%")
+        (format *pac-string* "CHECK AREA / USE ITEM: X~%")
         (let ((s5-1 (new 'stack 'font-context
                         *font-default-matrix*
-                        0
+                        -94
                         200
                         0.0
                         (font-color default)
                         (font-flags shadow kerning middle large)
                         )))
-            (set! (-> s5-1 width) (the float 512))
+            (set! (-> s5-1 width) (the float 700))
             (set! (-> s5-1 height) (the float 45))
             (set! (-> s5-1 scale) 0.5)
-            (set! (-> s5-1 flags) (font-flags shadow kerning middle large))
-            (print-game-text *pac-string* s5-1 #f 128 28)
+            (print-game-text *pac-string* s5-1 #f 128 18)
             )
 
         (when (cpad-pressed? 0 x)
@@ -782,7 +775,7 @@
                 ;; allowed to be found?
                 ;; within distance threshold?
                 (when (and (not found-something?) (not (-> tsk found?)) ((-> tsk can-find?))
-                          (< (vector-vector-distance (camera-pos) (-> tsk trans)) (meters 6.0)))
+                          (< (vector-vector-xz-distance (camera-pos) (-> tsk trans)) (meters 5.0)))
                   ;; figure out how far away task is relative to camera
                   (vector-copy! task-pos-offset (-> tsk trans))
                   ;; (+! (-> task-pos-offset y) (meters 0.6)) ;; from base of orb to middle
@@ -869,19 +862,19 @@
 
       ;; spawn invisible walls and actors
 
-      (when (not (process-by-name "geyser-fuck-you-1" *active-pool*))
+      (when (not (process-by-name "geyser-fuck-you-wall-1" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -1179.68 -10 819.968) ;; geyser wall 1
           (set-vector-meters! (-> verts 1) -1077.64 -10 1011.88)
-          (blocking-plane-b-spawn-simple verts (meters 100.0) "geyser-fuck-you-1")
+          (blocking-plane-b-spawn-simple verts (meters 100.0) "geyser-fuck-you-wall-1")
           )
         )
 
-      (when (not (process-by-name "geyser-fuck-you-2" *active-pool*))
+      (when (not (process-by-name "geyser-fuck-you-wall-2" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -1165.51 -10 816.478) ;; geyser wall 2
           (set-vector-meters! (-> verts 1) -1212.62 -10 844.786)
-          (blocking-plane-b-spawn-simple verts (meters 50.0) "geyser-fuck-you-2")
+          (blocking-plane-b-spawn-simple verts (meters 50.0) "geyser-fuck-you-wall-2")
           )
         )
 
@@ -892,7 +885,7 @@
                 (quat (new-stack-quaternion0)))
             (set-vector-meters! trans -1334.09 4.72 1021.26)
             (quaternion-set! quat -0.0000 0.6625 0.0000 -0.7490)
-            ;; (process-spawn geyser-rock trans quat :to *active-pool* :name "geyser-rock-1")
+            (process-spawn geyser-rock trans quat :to *active-pool* :name "geyser-rock-1")
             )
           )
         )
@@ -907,19 +900,19 @@
             (process-spawn babak-dummy trans quat :to *active-pool* :name "geyser-babak-dummy-1"))
           )
 
-        (when (not (process-by-name "geyser-lurker-1" *active-pool*))
+        (when (not (process-by-name "geyser-lurker-wall-1" *active-pool*))
           (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
             (set-vector-meters! (-> verts 0) -1224.01 -10 961.728) ;; geyser wall for lurker
             (set-vector-meters! (-> verts 1) -1176.49 -10 1059.15)
-            (blocking-plane-b-spawn-simple verts (meters 150.0) "geyser-lurker-1")
+            (blocking-plane-b-spawn-simple verts (meters 150.0) "geyser-lurker-wall-1")
             )
           )
 
-        (when (not (process-by-name "geyser-lurker-2" *active-pool*))
+        (when (not (process-by-name "geyser-lurker-wall-2" *active-pool*))
           (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
             (set-vector-meters! (-> verts 0) -1206.66 26.4519 1069.83) ;; geyser wall for the people who think theyre cool and get around my wall
             (set-vector-meters! (-> verts 1) -1153.12 26.4519 1050.34)
-            (blocking-plane-b-spawn-simple verts (meters 90.0) "geyser-lurker-2")
+            (blocking-plane-b-spawn-simple verts (meters 90.0) "geyser-lurker-wall-2")
             )
           )
         )
@@ -934,27 +927,27 @@
             (process-spawn geyser-lock trans quat :to *active-pool* :name "geyser-lock-1"))
           )
 
-        (when (not (process-by-name "geyser-low-eco-1" *active-pool*))
+        (when (not (process-by-name "geyser-low-eco-wall-1" *active-pool*))
           (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
               (set-vector-meters! (-> verts 0) -1192.44 37.6995 894.192) ;; wall for the eco door
               (set-vector-meters! (-> verts 1) -1313.73 37.6995 894.192)
-              (blocking-plane-b-spawn-simple verts (meters 60.0) "geyser-low-eco-1")
+              (blocking-plane-b-spawn-simple verts (meters 60.0) "geyser-low-eco-wall-1")
               )
             )
 
-        (when (not (process-by-name "geyser-low-eco-2" *active-pool*))
+        (when (not (process-by-name "geyser-low-eco-wall-2" *active-pool*))
           (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
             (set-vector-meters! (-> verts 0) -1254.34 12.1857 894.192) ;; wall for the eco door
             (set-vector-meters! (-> verts 1) -1357.2 12.1857 894.192)
-            (blocking-plane-b-spawn-simple verts (meters 50.0) "geyser-low-eco-2")
+            (blocking-plane-b-spawn-simple verts (meters 50.0) "geyser-low-eco-wall-2")
             )
           )   
 
-        (when (not (process-by-name "geyser-low-eco-3" *active-pool*))
+        (when (not (process-by-name "geyser-low-eco-wall-3" *active-pool*))
           (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
             (set-vector-meters! (-> verts 0) -1257.33 19.3017 896.462) ;; wall for the eco door
             (set-vector-meters! (-> verts 1) -1300.73 19.3017 862.565)
-            (blocking-plane-b-spawn-simple verts (meters 80.0) "geyser-low-eco-3")
+            (blocking-plane-b-spawn-simple verts (meters 80.0) "geyser-low-eco-wall-3")
             )
           )
         )
@@ -982,17 +975,6 @@
           )
         )
         
-      ;; misty bomb
-      (when (not (-> *pac-task-list* (pac-task-id misty-bomb) found?))
-        (when (not (process-by-name "misty-bomb-1" *active-pool*))
-          (let ((trans (new-stack-vector0))
-                (quat (new-stack-quaternion0)))
-            (set-vector-meters! trans -242.46 -0.48 1060.50)
-            (quaternion-set! quat -0.0000 0.6625 0.0000 -0.7490)
-            (process-spawn misty-bomb trans quat :to *active-pool* :name "misty-bomb-1"))
-          )
-        )
-        
       ;; misty egg
       (when (not (-> *pac-task-list* (pac-task-id misty-egg) found?))
         (when (not (process-by-name "misty-egg-1" *active-pool*))
@@ -1003,15 +985,71 @@
             (process-spawn misty-egg trans quat :to *active-pool* :name "misty-egg-1"))
           )
         )
-        
-      ;; misty gun
-      (when (not (-> *pac-task-list* (pac-task-id misty-gun) found?))
-        (when (not (process-by-name "misty-gun-1" *active-pool*))
+      
+      ;; make sure arena door is unlocked if you opened it before
+      (let ((door (the eco-door (process-by-ename "rounddoor-3"))))
+        (when (and door (-> door locked)
+                  (-> *pac-task-list* (pac-task-id misty-door) found?))
+          (logior! (-> door entity extra perm status) (entity-perm-status complete))
+          (send-event door 'trigger)))
+
+      ;; misty door lock
+      (when (not (-> *pac-task-list* (pac-task-id misty-door) found?))
+        (when (not (process-by-name "misty-lock-1" *active-pool*))
           (let ((trans (new-stack-vector0))
                 (quat (new-stack-quaternion0)))
-            (set-vector-meters! trans 24.65 20.61 1083.55)
+            (set-vector-meters! trans -169.0173 32.5154 910.3052)
+            (quaternion-set! quat -0.0000 -0.8651 0.0000 0.5014)
+            (process-spawn misty-lock trans quat :to *active-pool* :name "misty-lock-1"))
+          )
+        )
+        
+      ;; misty bone lurker
+      (when (not (-> *pac-task-list* (pac-task-id misty-lurker) found?))
+        (when (not (process-by-name "misty-bonelurker-dummy-1" *active-pool*))
+          (let ((trans (new-stack-vector0))
+                (quat (new-stack-quaternion0)))
+            (set-vector-meters! trans -209.68 27.99 989.69)
+            (quaternion-set! quat 0.0000 -0.9890 -0.0000 -0.1478)
+            (process-spawn bonelurker-dummy trans quat :to *active-pool* :name "misty-bonelurker-dummy-1"))
+          )
+         
+        (when (not (process-by-name "misty-arena-lurker-wall-1" *active-pool*))
+          (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+            (set-vector-meters! (-> verts 0) -163.638 -0.947105 1005.54) ;; wall that blocks your path with the lurker
+            (set-vector-meters! (-> verts 1) -255.722 -0.947105 973.837)
+            (blocking-plane-b-spawn-simple verts (meters 55.0) "misty-arena-lurker-wall-1")
+            )
+          )
+        )
+      
+      ;; misty bomb
+      (when (not (-> *pac-task-list* (pac-task-id misty-bomb) found?))
+        (when (not (process-by-name "misty-bomb-1" *active-pool*))
+          (let ((trans (new-stack-vector0))
+                (quat (new-stack-quaternion0)))
+            (set-vector-meters! trans -242.46 -0.48 1060.50)
             (quaternion-set! quat -0.0000 0.6625 0.0000 -0.7490)
-            (process-spawn misty-gun trans quat :to *active-pool* :name "misty-gun-1"))
+            (process-spawn misty-bomb trans quat :to *active-pool* :name "misty-bomb-1"))
+          )
+        )
+
+      ;; misty invis wall
+      (when (not (-> *pac-task-list* (pac-task-id misty-wall) found?))
+        (when (not (process-by-name "misty-hint-1" *active-pool*))
+          (let ((trans (new-stack-vector0))
+                (quat (new-stack-quaternion0)))
+            (set-vector-meters! trans -130.36 22.78 1123.19)
+            (quaternion-set! quat -0.0000 0.6625 0.0000 -0.7490)
+            (process-spawn misty-hint trans quat :to *active-pool* :name "misty-hint-1"))
+          )
+
+        (when (not (process-by-name "misty-wall-to-zoomer-area-wall-1" *active-pool*))
+          (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
+            (set-vector-meters! (-> verts 0) -49.8088 -30.3039 1030.5) ;; wall that blocks your path to the zoomer area
+            (set-vector-meters! (-> verts 1) -210.926 -30.3039 1215.88)
+            (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-wall-to-zoomer-area-wall-1")
+            )
           )
         )
         
@@ -1025,141 +1063,157 @@
             (process-spawn misty-pokeball trans quat :to *active-pool* :name "misty-pokeball-1"))
           )
         )
+        
+      ;; misty gun
+      (when (not (-> *pac-task-list* (pac-task-id misty-gun) found?))
+        (when (not (process-by-name "misty-gun-1" *active-pool*))
+          (let ((trans (new-stack-vector0))
+                (quat (new-stack-quaternion0)))
+            (set-vector-meters! trans 24.6499 20.7300 1083.5500)
+            (quaternion-set! quat -0.0745 0.6598 -0.0077 -0.7476)
+            (process-spawn misty-gun trans quat :to *active-pool* :name "misty-gun-1"))
+          )
+        )
+
+      ;; misty zep lurker
+      (when (not (-> *pac-task-list* (pac-task-id misty-zep) found?))
+        (when (not (process-by-name "misty-balloonlurker-dummy-1" *active-pool*))
+          (let ((trans (new-stack-vector0))
+                (quat (new-stack-quaternion0)))
+            (set-vector-meters! trans 78.29 4.82 1038.98)
+            (quaternion-set! quat -0.0000 0.6625 0.0000 -0.7490)
+            (process-spawn balloonlurker-dummy trans quat :to *active-pool* :name "misty-balloonlurker-dummy-1"))
+          )
+        )
       
-      (when (not (process-by-name "misty-fuck-off-1" *active-pool*))
+      (when (not (process-by-name "misty-fuck-off-wall-1" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) 41.0434 -21.1968 850.777) ;; wall near muse
           (set-vector-meters! (-> verts 1) -30.8936 -21.1968 909.031)
-          (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-fuck-off-1")
+          (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-fuck-off-wall-1")
           )
         )   
-      (when (not (process-by-name "misty-fuck-off-2" *active-pool*))
+      (when (not (process-by-name "misty-fuck-off-wall-2" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) 113.951 -21.1968 937.721) ;; wall near muse
           (set-vector-meters! (-> verts 1) 38.6176 -21.1968 851.06)
-          (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-fuck-off-2")
+          (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-fuck-off-wall-2")
           )
         )
 
-      (when (not (process-by-name "misty-wall-near-fly-1" *active-pool*))
+      (when (not (process-by-name "misty-wall-near-fly-wall-1" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -27.3462 -24.4217 913.796) ;; wall near fly
           (set-vector-meters! (-> verts 1) -127.903 -24.4217 935.171)
-          (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-wall-near-fly-1")
+          (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-wall-near-fly-wall-1")
           )
         )     
 
-      (when (not (process-by-name "misty-wall-near-fly-2" *active-pool*))
+      (when (not (process-by-name "misty-wall-near-fly-wall-2" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -91.5934 -24.4217 935.58) ;; wall near fly
           (set-vector-meters! (-> verts 1) -109.477 -24.4217 910.966)
-          (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-wall-near-fly-2")
+          (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-wall-near-fly-wall-2")
           )
         )   
 
-      (when (not (process-by-name "misty-eco-door-1" *active-pool*))
+      (when (not (process-by-name "misty-eco-door-wall-1" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -130.504 36.4756 939.383) ;; wall near eco door
           (set-vector-meters! (-> verts 1) -181.018 36.4756 901.318)
-          (blocking-plane-b-spawn-simple verts (meters 20.0) "misty-eco-door-1")
+          (blocking-plane-b-spawn-simple verts (meters 20.0) "misty-eco-door-wall-1")
           )
         )  
 
-      (when (not (process-by-name "misty-eco-door-2" *active-pool*))
+      (when (not (process-by-name "misty-eco-door-wall-2" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -129.548 23.6158 922.738) ;; wall near eco door
           (set-vector-meters! (-> verts 1) -150.798 23.6158 906.726)
-          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-2")
+          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-wall-2")
           )
         )
 
-      (when (not (process-by-name "misty-eco-door-3" *active-pool*))
+      (when (not (process-by-name "misty-eco-door-wall-3" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -146.74 23.6158 901.216) ;; wall near eco door
           (set-vector-meters! (-> verts 1) -162.001 23.6158 923.011)
-          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-3")
+          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-wall-3")
           )
         ) 
 
-      (when (not (process-by-name "misty-eco-door-4" *active-pool*))
+      (when (not (process-by-name "misty-eco-door-wall-4" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -178.631 24.8461 902.651) ;; wall near eco door
           (set-vector-meters! (-> verts 1) -229.565 24.8461 899.983)
-          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-4")
+          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-wall-4")
           )
         ) 
 
-      (when (not (process-by-name "misty-eco-door-5" *active-pool*))
+      (when (not (process-by-name "misty-eco-door-wall-5" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -105.324 24.8461 909.849) ;; wall near eco door
           (set-vector-meters! (-> verts 1) -134.13 24.8461 919.209)
-          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-5")
+          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-wall-5")
           )
         ) 
 
-      (when (not (process-by-name "misty-eco-pool-1" *active-pool*))
+      (when (not (process-by-name "misty-eco-pool-wall-1" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -145.004 23.6158 1010.03) ;; wall near eco pool
           (set-vector-meters! (-> verts 1) -123.09 23.6158 967.016)
-          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-pool-1")
+          (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-pool-wall-1")
           )
         ) 
 
-      (when (not (process-by-name "misty-eco-pool-2" *active-pool*))
+      (when (not (process-by-name "misty-eco-pool-wall-2" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -143.174 49.491 971.571) ;; wall near eco pool
           (set-vector-meters! (-> verts 1) -157.008 49.491 998.721)
-          (blocking-plane-b-spawn-simple verts (meters 30.0) "misty-eco-pool-2")
+          (blocking-plane-b-spawn-simple verts (meters 30.0) "misty-eco-pool-wall-2")
           )
         ) 
 
-      (when (not (process-by-name "misty-eco-pool-3" *active-pool*))
+      (when (not (process-by-name "misty-eco-pool-wall-3" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -132.161 42.4494 971.982) ;; wall near eco pool
           (set-vector-meters! (-> verts 1) -124.854 42.4494 974.788)
-          (blocking-plane-b-spawn-simple verts (meters 30.0) "misty-eco-pool-3")
+          (blocking-plane-b-spawn-simple verts (meters 30.0) "misty-eco-pool-wall-3")
           )
         ) 
 
-      (when (not (process-by-name "misty-eco-pool-4" *active-pool*))
+      (when (not (process-by-name "misty-eco-pool-wall-4" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -166.318 40.799 1001.12) ;; wall near eco pool
           (set-vector-meters! (-> verts 1) -173.782 40.799 1007.17)
-          (blocking-plane-b-spawn-simple verts (meters 10.0) "misty-eco-pool-4")
+          (blocking-plane-b-spawn-simple verts (meters 10.0) "misty-eco-pool-wall-4")
           )
         ) 
 
-      (when (not (process-by-name "misty-eco-pool-5" *active-pool*))
+      (when (not (process-by-name "misty-eco-pool-wall-5" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -174.866 46.8865 985.506) ;; wall near eco pool
           (set-vector-meters! (-> verts 1) -167.958 46.8865 1007.42)
-          (blocking-plane-b-spawn-simple verts (meters 10.0) "misty-eco-pool-5")
+          (blocking-plane-b-spawn-simple verts (meters 10.0) "misty-eco-pool-wall-5")
           )
         ) 
 
-      (when (not (process-by-name "misty-arena-lurker-1" *active-pool*))
-        (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
-          (set-vector-meters! (-> verts 0) -163.638 -0.947105 1005.54) ;; wall that blocks your path with the lurker
-          (set-vector-meters! (-> verts 1) -255.722 -0.947105 973.837)
-          (blocking-plane-b-spawn-simple verts (meters 55.0) "misty-arena-lurker-1")
-          )
-        ) 
-
-      (when (not (process-by-name "misty-dont-go-up-there-1" *active-pool*))
+      (when (not (process-by-name "misty-dont-go-up-there-wall-1" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) -207.762 -9.79519 1016.81) ;; me finding the dumbest ways to get around shit
           (set-vector-meters! (-> verts 1) -164.597 -9.79519 1043.78)
-          (blocking-plane-b-spawn-simple verts (meters 75.0) "misty-dont-go-up-there-1")
+          (blocking-plane-b-spawn-simple verts (meters 75.0) "misty-dont-go-up-there-wall-1")
           )
         ) 
 
-      (when (not (process-by-name "misty-wall-to-zoomer-area-1" *active-pool*))
-        (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
-          (set-vector-meters! (-> verts 0) -49.8088 -30.3039 1030.5) ;; wall that blocks your path to the zoomer area
-          (set-vector-meters! (-> verts 1) -210.926 -30.3039 1215.88)
-          (blocking-plane-b-spawn-simple verts (meters 100.0) "misty-wall-to-zoomer-area-1")
+      (when (not (-> *pac-task-list* (pac-task-id misty-dock) found?))
+        (when (not (process-by-name "misty-hint-2" *active-pool*))
+          (let ((trans (new-stack-vector0))
+                (quat (new-stack-quaternion0)))
+            (set-vector-meters! trans   4.00   2.51 716.01)
+            (quaternion-set! quat -0.0000 0.6625 0.0000 -0.7490)
+            (process-spawn misty-hint trans quat :to *active-pool* :name "misty-hint-2"))
           )
-        ) 
+        )
       )
     )
   (none))

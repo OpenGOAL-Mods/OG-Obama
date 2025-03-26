@@ -1122,7 +1122,7 @@ nav-enemy-default-event-handler
     (set! (-> this draw shadow-ctrl) *nav-enemy-dummy-shadow-control*))
   (set! (-> this align) (new 'process 'align-control this))
   (case (-> this type symbol)
-    (('babak-dummy)
+    (('babak-dummy 'bonelurker-dummy 'balloonlurker-dummy)
       ;; dont do navmesh stuff
       )
     (else
