@@ -19,6 +19,36 @@
   :bounds (static-spherem 0 2 0 6)
   :shadow bonelurker-shadow-mg)
 
+(deftype bonelurker-dummy (babak) ())
+
+(defbehavior bonelurker-dummy-init-by-other bonelurker-dummy ((trans vector) (quat quaternion))
+  (initialize-collision self)
+  (logior! (-> self mask) (process-mask enemy pause))
+  (process-mask-clear! (-> self mask) actor-pause)
+  (set! (-> self collide-info trans quad) (-> trans quad))
+  (set! (-> self event-param-point quad) (-> trans quad))
+  (quaternion-copy! (-> self root quat) quat)
+  ;; (let ((s3-1 (vector-! (new 'stack-no-clear 'vector) arg2 arg1)))
+  ;;   (set! (-> s3-1 y) 0.0)
+  ;;   (vector-normalize! s3-1 1.0)
+  ;;   (forward-up->quaternion (-> self collide-info quat) s3-1 *up-vector*))
+  (vector-identity! (-> self collide-info scale))
+  ;; (set! (-> self entity) (-> arg0 entity))
+  (nav-enemy-method-48 self)
+  (logclear! (-> self nav-enemy-flags) (nav-enemy-flags navenmf12 navenmf5))
+  (logior! (-> self nav-enemy-flags) (nav-enemy-flags navenmf1 disable-patrol))
+  (go-virtual nav-enemy-idle)
+  (none))
+
+(defmethod nav-enemy-method-48 ((this bonelurker-dummy))
+  (initialize-skeleton this *bonelurker-sg* '())
+  (init-defaults! this *babak-nav-enemy-info*)
+  (set! (-> this neck up) (the-as uint 0))
+  (set! (-> this neck nose) (the-as uint 1))
+  (set! (-> this neck ear) (the-as uint 2))
+  0
+  (none))
+
 (defbehavior bonelurker-set-small-bounds-sphere bonelurker ()
   (set! (-> self draw bounds w) 12288.0)
   0
