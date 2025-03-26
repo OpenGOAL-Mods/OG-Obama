@@ -775,7 +775,7 @@
                 ;; allowed to be found?
                 ;; within distance threshold?
                 (when (and (not found-something?) (not (-> tsk found?)) ((-> tsk can-find?))
-                          (< (vector-vector-distance (camera-pos) (-> tsk trans)) (meters 6.0)))
+                          (< (vector-vector-xz-distance (camera-pos) (-> tsk trans)) (meters 5.0)))
                   ;; figure out how far away task is relative to camera
                   (vector-copy! task-pos-offset (-> tsk trans))
                   ;; (+! (-> task-pos-offset y) (meters 0.6)) ;; from base of orb to middle
