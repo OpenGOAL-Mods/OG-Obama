@@ -790,7 +790,7 @@
   
   ;; hack to force visibility
   (case (-> (the entity-actor actor) etype symbol)
-    (('money 'eco 'ecovent 'ventblue 'crate-buzzer 'fuel-cell 'balloonlurker 'misty-battlecontroller 'babak-with-cannon 'racer)
+    (('money 'eco 'ecovent 'ventblue 'crate-buzzer 'fuel-cell 'balloonlurker 'misty-battlecontroller 'babak-with-cannon 'racer 'muse)
       (return #f))
     (('babak-dummy 'geyser-rock 'geyser-lock 'geyser-warp-key 'balloonlurker-dummy 'bonelurker-dummy 'gol-dummy) ;; dont think we need this actually
       (return #t))
