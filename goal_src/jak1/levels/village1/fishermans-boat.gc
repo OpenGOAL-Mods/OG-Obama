@@ -547,15 +547,15 @@
   (none))
 
 (defbehavior fishermans-boat-spawn-particles fishermans-boat ((arg0 float))
-  (let* ((s5-0 (-> self node-list data 3 bone transform))
-         (s4-0 (new 'stack-no-clear 'vector))
-         (f30-0 (vector-y-angle (-> s5-0 vector 2))))
-    (vector-matrix*! s4-0 (new 'static 'vector :z 40960.0 :w 1.0) s5-0)
-    (fishermans-boat-wave s4-0 f30-0 arg0)
-    (vector-matrix*! s4-0 (new 'static 'vector :x 20480.0 :z -8192.0 :w 1.0) s5-0)
-    (fishermans-boat-wave s4-0 f30-0 arg0)
-    (vector-matrix*! s4-0 (new 'static 'vector :x -20480.0 :z -8192.0 :w 1.0) s5-0)
-    (fishermans-boat-wave s4-0 f30-0 arg0))
+  ;; (let* ((s5-0 (-> self node-list data 3 bone transform))
+  ;;        (s4-0 (new 'stack-no-clear 'vector))
+  ;;        (f30-0 (vector-y-angle (-> s5-0 vector 2))))
+  ;;   (vector-matrix*! s4-0 (new 'static 'vector :z 40960.0 :w 1.0) s5-0)
+  ;;   (fishermans-boat-wave s4-0 f30-0 arg0)
+  ;;   (vector-matrix*! s4-0 (new 'static 'vector :x 20480.0 :z -8192.0 :w 1.0) s5-0)
+  ;;   (fishermans-boat-wave s4-0 f30-0 arg0)
+  ;;   (vector-matrix*! s4-0 (new 'static 'vector :x -20480.0 :z -8192.0 :w 1.0) s5-0)
+  ;;   (fishermans-boat-wave s4-0 f30-0 arg0))
   0
   (none))
 
@@ -667,8 +667,20 @@
       (set! (-> self anchored) #t))
     (< f0-0 28672.0)))
 
+(defbehavior fishermans-boat-docker-event-handler fishermans-boat ((arg0 process) (arg1 int) (arg2 symbol) (arg3 event-message-block))
+  (case arg2
+    (('go-misty)
+      (go fishermans-boat-docked-misty))
+    (('go-village)
+      (go fishermans-boat-docked-village))
+    (else 
+      (rigid-body-platform-event-handler arg0 arg1 arg2 arg3)
+      )
+    )
+  )
+
 (defstate fishermans-boat-docked-village (fishermans-boat)
-  :event rigid-body-platform-event-handler
+  :event fishermans-boat-docker-event-handler
   :enter
     (behavior ()
       (set-time! (-> self state-time)))
@@ -759,7 +771,7 @@
   :post fishermans-boat-post)
 
 (defstate fishermans-boat-docked-misty (fishermans-boat)
-  :event rigid-body-platform-event-handler
+  :event fishermans-boat-docker-event-handler
   :enter
     (behavior ()
       (set-time! (-> self state-time)))

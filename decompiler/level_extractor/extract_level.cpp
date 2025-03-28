@@ -134,6 +134,42 @@ void extract_art_groups_from_level(const ObjectFileDB& db,
   }
 }
 
+void extract_specific_art_groups_from_level(const ObjectFileDB& db,
+                                   const TextureDB& tex_db,
+                                   const std::vector<level_tools::TextureRemap>& tex_remap,
+                                   const std::string& dgo_name,
+                                   tfrag3::Level& level_data,
+                                   std::map<std::string, level_tools::ArtData>& art_group_data,
+                                   const std::vector<std::string>& art_group_names) {
+  if (db.obj_files_by_dgo.count(dgo_name)) {
+    const auto& files = db.obj_files_by_dgo.at(dgo_name);
+    MercSwapInfo swapped_info;
+    // build list of models to replace
+    auto merc_replacements_path = file_util::get_jak_project_dir() / "custom_assets" /
+                                  game_version_names[db.version()] / "merc_replacements";
+    if (file_util::file_exists(merc_replacements_path.string())) {
+      auto custom_models =
+          file_util::find_files_in_dir(merc_replacements_path, std::regex(".*\\.glb"));
+      for (auto& mdl : custom_models) {
+        swapped_info.add_to_swap_list(mdl.stem().string());
+      }
+    }
+    for (const auto& file : files) {
+      if (file.name.length() > 3 && !file.name.compare(file.name.length() - 3, 3, "-ag")) {
+        for (const auto& ag_name : art_group_names) {
+          if (!file.name.compare(0, file.name.length(), ag_name)) {
+            const auto& ag_file = db.lookup_record(file);
+            extract_merc(ag_file, tex_db, db.dts, tex_remap, level_data, false, db.version(),
+                         swapped_info);
+            // extract_joint_group(ag_file, db.dts, db.version(), art_group_data);
+            break;
+          }
+        }
+      }
+    }
+  }
+}
+
 std::vector<level_tools::TextureRemap> extract_tex_remap(const ObjectFileDB& db,
                                                          const std::string& dgo_name) {
   auto bsp_rec = get_bsp_file(db.obj_files_by_dgo.at(dgo_name), dgo_name);
@@ -397,16 +433,30 @@ void extract_from_level(const ObjectFileDB& db,
   extract_art_groups_from_level(db, tex_db, bsp_header.texture_remap_table, dgo_name, level_data,
                                 art_group_data);
 
-  if (config.game_name == "jak1" && dgo_name != "MIS.DGO") {
-    add_all_textures_from_level(level_data, "MIS.DGO", tex_db);
-    auto tmp_bsp = extract_bsp_from_level(db, tex_db, "MIS.DGO", config, level_data);
-    extract_art_groups_from_level(
-        db, tex_db,
-        tmp_bsp
-            .texture_remap_table,
-        "MIS.DGO", level_data, art_group_data);
-    lg::info("art groups added from MIS.DGO for other DGO {}", dgo_name);
-  }
+  //// add misty art into training (babak)
+  //if (config.game_name == "jak1" && dgo_name == "TRA.DGO") {
+  //  add_all_textures_from_level(level_data, "MIS.DGO", tex_db);
+  //  auto tmp_bsp = extract_bsp_from_level(db, tex_db, "MIS.DGO", config, level_data);
+  //  extract_art_groups_from_level(
+  //      db, tex_db,
+  //      tmp_bsp
+  //          .texture_remap_table,
+  //      "MIS.DGO", level_data, art_group_data);
+  //  lg::info("art groups added from MIS.DGO for other DGO {}", dgo_name);
+  //}
+
+  //// add intro art into misty (gol)
+  //if (config.game_name == "jak1" && dgo_name == "MIS.DGO") {
+  //  add_all_textures_from_level(level_data, "INT.DGO", tex_db);
+  //  auto tmp_bsp = extract_bsp_from_level(db, tex_db, "INT.DGO", config, level_data);
+  //  std::vector<std::string> ag_names = {"evilbro-ag"};
+  //  extract_specific_art_groups_from_level(
+  //      db, tex_db,
+  //      tmp_bsp
+  //          .texture_remap_table, "INT.DGO",
+  //      level_data, art_group_data, ag_names);
+  //  lg::info("art groups added from INT.DGO for other DGO {}", dgo_name);
+  //}
 
   Serializer ser;
   level_data.serialize(ser);

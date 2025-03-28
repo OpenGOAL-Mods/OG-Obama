@@ -359,6 +359,7 @@
   "misty-gun-ag.go"
   "misty-pokeball-ag.go"
   "misty-lock-ag.go"
+  "misty-boat-ag.go"
   "hud-classes-pc.o" ;; added
   "mod-settings.o" ;; added mod-base-change
   "mod-common-functions.o" ;; added

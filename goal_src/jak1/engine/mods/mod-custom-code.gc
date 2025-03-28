@@ -133,6 +133,7 @@
 (deftype pac-task (structure)
   ((id          pac-task-id)
    (trans       vector)             ;; location of thing
+   (find-dist   float)              ;; allowed distance for "clicking" on the task, default is (meters 6)
    (can-find?   (function symbol))  ;; lambda for logic for when to let player find this one
    (on-find     (function none))    ;; lambda for logic to run when found
    (found?      symbol)             ;; track if player found it yet
@@ -472,18 +473,16 @@
     :found? #f)
   (new 'static 'pac-task
     :id (pac-task-id misty-boat) 
-    :trans (new 'static 'vector :x (meters 78.29) :y (meters -0.82) :z (meters 1038.98))
+    :trans (new 'static 'vector :x (meters 79.0) :y (meters 0.2) :z (meters 1038.98))
     :can-find? (lambda () (-> *pac-task-list* (pac-task-id misty-zep) found?)) ;; must beat zep lurker first
     :on-find (lambda :behavior process ((this pac-task)) 
       (true! (-> this found?))
       (add-pac-item (pac-item-id misty-boat))
-      ;; TODO
-      ;; ;; remove boat actor
-      ;; (let ((boat (process-by-name "misty-boat-1" *active-pool*)))
-      ;;   (when boat (deactivate boat)))
+      (let ((boat (process-by-name "misty-boat-1" *active-pool*)))
+        (when boat (deactivate boat)))
       (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                  (cpad-pressed? 0 x))
-          (pac-message "~6LYOU FOUND A BOAT!~0L")
+          (pac-message "~6LTHE ZEPPELIN LURKER DROPPED A BOAT!~0L")
           (suspend))
       ;; exited look-around
       (none)
@@ -492,6 +491,7 @@
   (new 'static 'pac-task
     :id (pac-task-id misty-door) 
     :trans (new 'static 'vector :x (meters -169.0173) :y (meters 33.1154) :z (meters 910.3052))
+    :find-dist (meters 10) ;; up higher, bigger bubble
     :can-find? (lambda () #t)
     :on-find (lambda :behavior process ((this pac-task))
       (cond
@@ -598,6 +598,7 @@
   (new 'static 'pac-task
     :id (pac-task-id misty-zep) 
     :trans (new 'static 'vector :x (meters 76.7445) :y (meters 6.02) :z (meters 1038.7932)) ;; TODO - adjust?
+    :find-dist (meters 10) ;; up high so bigger bubble
     :can-find? (lambda () #t)
     :on-find (lambda :behavior process ((this pac-task))
       (cond
@@ -616,7 +617,7 @@
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                      (and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-gun)))
                      (cpad-pressed? 0 x))
-            (pac-message "~3LA ZEPPELIN LURKER BLOCKS YOUR PATH!~0L")
+            (pac-message "~3LA ZEPPELIN LURKER!~0L")
             (suspend))
           ;; exited look-around
           )
@@ -664,8 +665,8 @@
         ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-pokeball)))
           (true! (-> this found?))
           (remove-pac-item (pac-item-id misty-pokeball))
-          ;; TODO
-          ;; (send-event (process-by-ename "warp-gate-switch-8") 'trigger)
+          (let ((gol (process-by-name "misty-evilbro-dummy-1" *active-pool*)))
+            (when gol (deactivate gol)))
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                      (cpad-pressed? 0 x))
             (pac-message "~6LYOU CAUGHT A WILD GOL!~0L")
@@ -705,11 +706,11 @@
 
 (defun reset-pac ()
   ;; reset tasks
-  (dotimes (i (- (pac-task-id max) 1))
+  (dotimes (i (pac-task-id max))
     (false! (-> *pac-task-list* i found?))
     )
   ;; reset items
-  (dotimes (i (- (pac-item-id max) 1))
+  (dotimes (i (pac-item-id max))
     (remove-pac-item (the pac-item-id i)))
   (none)
   )
@@ -768,14 +769,15 @@
 
             ;; check if any pac-tasks are find-able and in our line of sight
             (dotimes (id (pac-task-id max))
-              (let ((found-something? #f)
-                    (tsk (-> *pac-task-list* id)))
+              (let* ((found-something? #f)
+                     (tsk (-> *pac-task-list* id))
+                     (find-dist (if (zero? (-> tsk find-dist)) (meters 5.0) (-> tsk find-dist))))
                 ;; havent found something else?
                 ;; not already found?
                 ;; allowed to be found?
                 ;; within distance threshold?
                 (when (and (not found-something?) (not (-> tsk found?)) ((-> tsk can-find?))
-                          (< (vector-vector-xz-distance (camera-pos) (-> tsk trans)) (meters 5.0)))
+                          (< (vector-vector-distance (camera-pos) (-> tsk trans)) find-dist))
                   ;; figure out how far away task is relative to camera
                   (vector-copy! task-pos-offset (-> tsk trans))
                   ;; (+! (-> task-pos-offset y) (meters 0.6)) ;; from base of orb to middle
@@ -1085,7 +1087,37 @@
             (process-spawn balloonlurker-dummy trans quat :to *active-pool* :name "misty-balloonlurker-dummy-1"))
           )
         )
+
+      ;; misty boat (find)
+      (when (and (not (-> *pac-task-list* (pac-task-id misty-boat) found?))
+                 (-> *pac-task-list* (pac-task-id misty-zep) found?))
+        (when (not (process-by-name "misty-boat-1" *active-pool*))
+          (let ((trans (new-stack-vector0))
+                (quat (new-stack-quaternion0)))
+            (set-vector-meters! trans 78.29 -0.82 1038.98)
+            (quaternion-set! quat -0.0745 0.6598 -0.0077 -0.7476)
+            (process-spawn misty-boat trans quat :to *active-pool* :name "misty-boat-1"))
+          )
+        )
       
+      ;; misty boat (dock/leave)
+      (let ((boat (the process-drawable (process-by-ename "fishermans-boat-2"))))
+        (cond
+          ((and (not (-> *pac-task-list* (pac-task-id misty-dock) found?))
+                (!= (-> boat next-state) fishermans-boat-docked-village))
+            ;; send to sandover and hide
+            (logior! (-> boat draw status) (draw-status hidden))
+            (send-event boat 'go-village)
+            )
+          ((and (-> *pac-task-list* (pac-task-id misty-dock) found?)
+                (!= (-> boat next-state) fishermans-boat-docked-misty))
+            ;; show
+            (logclear! (-> boat draw status) (draw-status hidden))
+            (send-event boat 'go-misty)
+            )
+          )
+        )
+
       (when (not (process-by-name "misty-fuck-off-wall-1" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
           (set-vector-meters! (-> verts 0) 41.0434 -21.1968 850.777) ;; wall near muse
@@ -1212,6 +1244,17 @@
             (set-vector-meters! trans   4.00   2.51 716.01)
             (quaternion-set! quat -0.0000 0.6625 0.0000 -0.7490)
             (process-spawn misty-hint trans quat :to *active-pool* :name "misty-hint-2"))
+          )
+        )
+      ;; misty gol
+      (when (and (not (-> *pac-task-list* (pac-task-id misty-gol) found?))
+                 (-> *pac-task-list* (pac-task-id misty-dock) found?))
+        (when (not (process-by-name "misty-evilbro-dummy-1" *active-pool*))
+          (let ((trans (new-stack-vector0))
+                (quat (new-stack-quaternion0)))
+            (set-vector-meters! trans 1.10 2.52 709.12)
+            (quaternion-set! quat -0.0745 0.6598 -0.0077 -0.7476)
+            (process-spawn evilbro-dummy trans quat :to *active-pool* :name "misty-evilbro-dummy-1"))
           )
         )
       )
