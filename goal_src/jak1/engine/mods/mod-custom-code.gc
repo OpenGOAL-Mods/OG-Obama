@@ -1167,8 +1167,8 @@
 
       (when (not (process-by-name "misty-eco-door-wall-3" *active-pool*))
         (let ((verts (new 'stack-no-clear 'inline-array 'vector 2)))
-          (set-vector-meters! (-> verts 0) -146.74 23.6158 901.216) ;; wall near eco door
-          (set-vector-meters! (-> verts 1) -162.001 23.6158 923.011)
+          (set-vector-meters! (-> verts 0) -150.365 23.6158 906.897) ;; wall near eco door
+          (set-vector-meters! (-> verts 1) -160.865 23.6158 921.891)
           (blocking-plane-b-spawn-simple verts (meters 50.0) "misty-eco-door-wall-3")
           )
         ) 
