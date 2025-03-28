@@ -10,7 +10,7 @@
   (:states
    blocking-plane-b-idle))
 
-(defskelgroup *ef-plane-sg*
+(defskelgroup *ef-plane-b-sg*
   ef-plane
   ef-plane-lod0-jg
   ef-plane-idle-ja
@@ -62,7 +62,7 @@
       (vector-cross! (-> s4-2 vector 2) (the-as vector (-> s4-2 vector)) (-> s4-2 vector 1))
       (vector-normalize! (-> s4-2 vector 2) 1.0)
       (matrix->quaternion (-> self root quat) s4-2)))
-  (initialize-skeleton self *ef-plane-sg* '())
+  (initialize-skeleton self *ef-plane-b-sg* '())
   (logior! (-> self draw status) (draw-status skip-bones))
   (go blocking-plane-b-idle)
   (none))
