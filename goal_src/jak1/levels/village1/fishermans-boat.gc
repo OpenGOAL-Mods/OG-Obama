@@ -670,9 +670,11 @@
 (defbehavior fishermans-boat-docker-event-handler fishermans-boat ((arg0 process) (arg1 int) (arg2 symbol) (arg3 event-message-block))
   (case arg2
     (('go-misty)
-      (go fishermans-boat-docked-misty))
+      (go fishermans-boat-docked-misty)
+      )
     (('go-village)
-      (go fishermans-boat-docked-village))
+      (go fishermans-boat-docked-village)
+      )
     (else 
       (rigid-body-platform-event-handler arg0 arg1 arg2 arg3)
       )

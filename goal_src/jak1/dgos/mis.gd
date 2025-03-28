@@ -36,6 +36,7 @@
   "misty-pokeball-ag.go"
   "misty-lock-ag.go"
   "misty-boat-ag.go"
+  "misty-gol-ag.go"
   "babak-ag.go"
   "balloonlurker-ag.go"
   "boatpaddle-ag.go"

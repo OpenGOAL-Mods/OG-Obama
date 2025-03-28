@@ -1676,6 +1676,7 @@
 (build-actor "misty-pokeball" :gen-mesh #f)
 (build-actor "misty-lock" :gen-mesh #f)
 (build-actor "misty-boat" :gen-mesh #f)
+(build-actor "misty-gol" :gen-mesh #f)
 
 ;;;;;;;;;;;;;;;;;;;;;
 ;; Game Engine Code
