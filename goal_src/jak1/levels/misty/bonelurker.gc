@@ -19,7 +19,7 @@
   :bounds (static-spherem 0 2 0 6)
   :shadow bonelurker-shadow-mg)
 
-(deftype bonelurker-dummy (babak) ())
+(deftype bonelurker-dummy (bonelurker) ())
 
 (defbehavior bonelurker-dummy-init-by-other bonelurker-dummy ((trans vector) (quat quaternion))
   (initialize-collision self)
@@ -414,6 +414,11 @@ nav-enemy-default-event-handler
     (set! (-> s5-0 max-iteration-count) (the-as uint 1))
     (set! (-> this collide-info) s5-0))
   0
+  (none))
+
+
+(defmethod initialize-collision ((this bonelurker-dummy))
+  ((method-of-type bonelurker initialize-collision) this)
   (none))
 
 (defmethod nav-enemy-method-48 ((this bonelurker))
