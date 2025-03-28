@@ -17,7 +17,7 @@
        :nickname 'tra
        :packages '(training)
        :sound-banks '(training)
-       :music-bank 'village1
+       :music-bank #f ;; 'village1
        :ambient-sounds
        '()
        :mood '*training-mood*
@@ -438,7 +438,7 @@
        :nickname 'mis
        :packages '(misty)
        :sound-banks '(misty)
-       :music-bank 'misty
+       :music-bank #f ;; 'misty
        :ambient-sounds
        '()
        :mood '*misty-mood*

@@ -21,6 +21,41 @@
 ;; Begin function defintions.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(defenum pac-ambient-id
+  :type uint32
+  (none 0)
+
+  (geyser-start 1)
+  (secret-service 2)
+  (rock 3)
+  (tutorial-1 4)
+  (tutorial-2 5)
+  (need-key 6)
+  (portal 7)
+  (misty-start 8)
+  (egg 9)
+  (arena 10)
+  (no-keyhole 11)
+  (pikapika 12)
+  (another-guy 13)
+  (lemme-be-clear 14) ;; scary formatting if you name this let-me-be-clear lol
+  (better-kill-it 15)
+  (obamanated 16)
+  (republican 17)
+  (caught-em-all 18)
+  
+  (max 19)
+  )
+
+(deftype pac-ambient (structure)
+  ((id        pac-ambient-id)
+   (filepath  string)
+   (trans     vector) ;; w component will be bubble size
+   (can-play? (function symbol)) ;; for conditional ambients
+   (played?   symbol) ;; avoid repeating
+   )
+  )
+
 (defenum pac-item-id
   :type uint32
   (none             0)
@@ -40,63 +75,7 @@
   ;; max
   (max              11)
   )
-(defconstant *pac-items-max* 32)
 
-(define-extern *pac-item-names* (array string))
-(define *pac-item-names* (the-as (array string) (new 'static 'boxed-array :type string :length *pac-items-max* :allocated-length *pac-items-max*
-  "NONE"
-  ;; test
-  "KEIRA\c12S KEYS"
-  ;; geyser
-  "ROCK"
-  "GEYSER DOOR KEY"
-  "GEYSER WARPGATE KEY"
-  ;; misty
-  "CROWBAR"
-  "BOMB"
-  "EGG"
-  "GUN"
-  "POKEBALL"
-  "BOAT"
-  )))
-
-;; current available items
-(define-extern *pac-items* (array pac-item-id))
-(define *pac-items* (the-as (array pac-item-id) (new 'static 'boxed-array :type pac-item-id :length *pac-items-max* :allocated-length *pac-items-max*)))
-
-(define *pac-item-count* 0)
-(define *selected-pac-item-idx* -1)
-
-(defun add-pac-item ((item pac-item-id))
-  (when (< *pac-item-count* *pac-items-max*)
-    (set! (-> *pac-items* *pac-item-count*) item)
-    (+! *pac-item-count* 1)
-    )
-  (none)
-  )
-
-(defun remove-pac-item ((item pac-item-id))
-  ;; find item
-  (let ((idx -1))
-    (dotimes (i *pac-item-count*)
-      (if (= (-> *pac-items* i) item)
-        (set! idx i)))
-
-    (when (>= idx 0)
-      ;; item was found, remove it
-      (while (< idx (- *pac-item-count* 1))
-        ;; shift items left
-        (set! (-> *pac-items* idx) (-> *pac-items* (+ idx 1)))
-        (+! idx 1)
-        )
-      (when (> *pac-item-count* 0)
-        ;; reduce overall count
-        (-! *pac-item-count* 1)
-        )
-      )
-    )
-  (none)
-  )
 
 (defenum pac-task-id
   :type uint32
@@ -141,6 +120,220 @@
    )
   )
 
+(define-extern *pac-ambients* (array pac-ambient))
+(define-extern *pac-task-list* (array pac-task))
+(define-extern *pac-item-names* (array string))
+(define-extern *pac-items* (array pac-item-id))
+
+(define *pac-item-count* 0)
+(define *selected-pac-item-idx* -1)
+
+(defconstant *pac-items-max* 32)
+(define *pac-item-names* (the-as (array string) (new 'static 'boxed-array :type string :length *pac-items-max* :allocated-length *pac-items-max*
+  "NONE"
+  ;; test
+  "KEIRA\c12S KEYS"
+  ;; geyser
+  "ROCK"
+  "GEYSER DOOR KEY"
+  "GEYSER WARPGATE KEY"
+  ;; misty
+  "CROWBAR"
+  "BOMB"
+  "EGG"
+  "GUN"
+  "POKEBALL"
+  "BOAT"
+  )))
+
+(define *pac-ambients* (the-as (array pac-ambient) (new 'static 'boxed-array :type pac-ambient :length (pac-ambient-id max) :allocated-length (pac-ambient-id max)
+    ;; test
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id none)
+      :trans #f
+      :can-play? (lambda () #f) ;; no
+      :played? #t
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id geyser-start)
+      :filepath "obama/geyser-start.mp3"
+      :trans (new 'static 'vector :x (meters -1316.68)  :y (meters 6.91) :z (meters 1065.14) :w (meters 10))
+      :can-play? (lambda () (and *target* (logtest? (-> *target* control status) (cshape-moving-flags onsurf onground tsurf))))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id secret-service)
+      :filepath "obama/secret-service.mp3"
+      :trans (new 'static 'vector :x (meters -1211.72) :y (meters 15.11) :z (meters 993.18) :w (meters 10))
+      :can-play? (lambda ()
+        (and *target* (nonzero? (-> *target* attack-info attacker)) (nonzero? (handle->process (-> *target* attack-info attacker)))
+             (name= (-> (handle->process (-> *target* attack-info attacker)) name) 'geyser-babak-dummy-1))
+        )
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id rock)
+      :filepath "obama/rock.mp3"
+      :trans (new 'static 'vector :x (meters -1334.09) :y (meters 4.72) :z (meters 1021.26) :w (meters 3))
+      :can-play? (lambda () #t)
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id tutorial-1)
+      :filepath "obama/tutorial-1.mp3"
+      :trans #f
+      :can-play? (lambda ()
+        (and (-> *pac-task-list* (pac-task-id geyser-rock) found?)
+             *target* (= (-> *target* next-state name) 'target-look-around)))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id tutorial-2)
+      :filepath "obama/tutorial-2.mp3"
+      :trans #f
+      :can-play? (lambda () 
+        (and (-> *pac-task-list* (pac-task-id geyser-rock) found?)
+             *target* (= (-> *target* next-state name) 'target-look-around))
+             (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-rock))
+        )
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id need-key)
+      :filepath "obama/need-key.mp3"
+      :trans (new 'static 'vector :x (meters -1246.03) :y (meters 30.4) :z (meters 885.77) :w (meters 14))
+      :can-play? (lambda () #t)
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id portal)
+      :filepath "obama/portal.mp3"
+      :trans #f
+      :can-play? (lambda () (-> *pac-task-list* (pac-task-id geyser-warp) found?))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id misty-start)
+      :filepath "obama/misty-start.mp3"
+      :trans (new 'static 'vector :x (meters  40.11) :y (meters 3.69) :z (meters 827.78) :w (meters 10))
+      :can-play? (lambda () (and *target* (logtest? (-> *target* control status) (cshape-moving-flags onsurf onground tsurf))))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id egg)
+      :filepath "obama/egg.mp3"
+      :trans #f
+      :can-play? (lambda () (-> *pac-task-list* (pac-task-id misty-egg) found?))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id arena)
+      :filepath "obama/arena.mp3"
+      :trans (new 'static 'vector :x (meters -1.87) :y (meters 16.91) :z (meters 884.63) :w (meters 10))
+      :can-play? (lambda () 
+        ;; havent found door, in target-hit state, no attacker (bonk = hit yourself)
+        (and (not (-> *pac-task-list* (pac-task-id misty-door) found?))
+             *target* (name= (-> *target* next-state name) 'target-hit)
+             (not (handle->process (-> *target* attack-info attacker)))))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id no-keyhole)
+      :filepath "obama/no-keyhole.mp3"
+      :trans (new 'static 'vector :x (meters -169.0173) :y (meters 33.1154) :z (meters 910.3052) :w (meters 16))
+      :can-play? (lambda () #t)
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id pikapika)
+      :filepath "obama/pikapika.mp3"
+      :trans #f
+      :can-play? (lambda () (-> *pac-task-list* (pac-task-id misty-pokeball) found?))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id another-guy)
+      :filepath "obama/another-guy.mp3"
+      :trans (new 'static 'vector :x (meters -209.68) :y (meters 29.7) :z (meters 989.69) :w (meters 16))
+      :can-play? (lambda () #t)
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id lemme-be-clear)
+      :filepath "obama/let-me-be-clear.mp3"
+      :trans (new 'static 'vector :x (meters -130.36) :y (meters 22.78) :z (meters 1123.19) :w (meters 10))
+      :can-play? (lambda () 
+        ;; in target-hit state, no attacker (bonk = hit yourself)
+        (and *target* (name= (-> *target* next-state name) 'target-hit)
+             (not (handle->process (-> *target* attack-info attacker)))))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id better-kill-it)
+      :filepath "obama/better-kill-it.mp3"
+      :trans (new 'static 'vector :x (meters 76.7445) :y (meters 6.02) :z (meters 1038.7932) :w (meters 20))
+      :can-play? (lambda () #t)
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id obamanated)
+      :filepath "obama/obamanated.mp3"
+      :trans #f 
+      :can-play? (lambda () (-> *pac-task-list* (pac-task-id misty-zep) found?))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id republican)
+      :filepath "obama/republican.mp3"
+      :trans #f
+      :can-play? (lambda () (-> *pac-task-list* (pac-task-id misty-dock) found?))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id caught-em-all)
+      :filepath "obama/caught-em-all.mp3"
+      :trans #f
+      :can-play? (lambda () (-> *pac-task-list* (pac-task-id misty-gol) found?))
+      :played? #f
+      )
+    )
+  )
+)
+
+;; current available items
+(define *pac-items* (the-as (array pac-item-id) (new 'static 'boxed-array :type pac-item-id :length *pac-items-max* :allocated-length *pac-items-max*)))
+
+(defun add-pac-item ((item pac-item-id))
+  (when (< *pac-item-count* *pac-items-max*)
+    (set! (-> *pac-items* *pac-item-count*) item)
+    (+! *pac-item-count* 1)
+    )
+  (none)
+  )
+
+(defun remove-pac-item ((item pac-item-id))
+  ;; find item
+  (let ((idx -1))
+    (dotimes (i *pac-item-count*)
+      (if (= (-> *pac-items* i) item)
+        (set! idx i)))
+
+    (when (>= idx 0)
+      ;; item was found, remove it
+      (while (< idx (- *pac-item-count* 1))
+        ;; shift items left
+        (set! (-> *pac-items* idx) (-> *pac-items* (+ idx 1)))
+        (+! idx 1)
+        )
+      (when (> *pac-item-count* 0)
+        ;; reduce overall count
+        (-! *pac-item-count* 1)
+        )
+      )
+    )
+  (none)
+  )
+
 (defun pac-message ((msg string))
   (let ((s5-1 (new 'stack 'font-context
                 *font-default-matrix*
@@ -159,7 +352,6 @@
   (none)
   )
 
-(define-extern *pac-task-list* (array pac-task))
 (define *pac-task-list* (the-as (array pac-task) (new 'static 'boxed-array :type pac-task :length (pac-task-id max) :allocated-length (pac-task-id max)
   ;; test
   (new 'static 'pac-task
@@ -685,6 +877,10 @@
   )))
 
 (defun reset-pac ()
+  ;; reset ambients
+  (dotimes (i (pac-ambient-id max))
+    (false! (-> *pac-ambients* i played?))
+    )
   ;; reset tasks
   (dotimes (i (pac-task-id max))
     (false! (-> *pac-task-list* i found?))
@@ -809,6 +1005,22 @@
 
   ;; handle point and click stuff
   (check-point-and-click)
+
+  ;; handle ambients
+  (dotimes (id (pac-ambient-id max))
+    (let ((amb (-> *pac-ambients* id)))
+      ;; if no bubble, or we're in bubble
+      (when (or (not (-> amb trans))
+                (in-bubble? (-> amb trans x) (-> amb trans y) (-> amb trans z) (-> amb trans w)))
+        ;; if havent already played, and are allowed to play
+        (when (and (not (-> amb played?)) 
+                   ((-> amb can-play?)))
+          (play-sound-file (-> amb filepath) (the int (-> *setting-control* default dialog-volume)))
+          (true! (-> amb played?))
+          )
+        )
+      )
+    )
 
   ;; spawn task actors/marks when target exists
   (when *target*
@@ -981,8 +1193,8 @@
           (when (not (process-by-name "misty-lock-1" *active-pool*))
             (let ((trans (new-stack-vector0))
                   (quat (new-stack-quaternion0)))
-              (set-vector-meters! trans -169.0173 32.5154 910.3052)
-              (quaternion-set! quat -0.0000 -0.8651 0.0000 0.5014)
+              (set-vector-meters! trans -168.9673 32.5154 910.1552)
+              (quaternion-set! quat -0.0000 0.5014 0.0000 0.8651)
               (process-spawn misty-lock trans quat :to *active-pool* :name "misty-lock-1"))
             )
           )
@@ -1297,7 +1509,7 @@
 (defun runs-on-jak-spawn ()
   ;; Code here runs every time jak spawns (loading a file new game or death)
   ;;uncomment this to use custom music for custom levels - the function is in mod-common-functions.gc
-  ;;(process-spawn-function process music-manager-proc)
+  (process-spawn-function process music-manager-proc)
   (none))
 
 (defun runs-on-jak-death ((death-event symbol))

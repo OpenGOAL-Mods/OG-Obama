@@ -143,6 +143,7 @@
   (-> this task-perm-list data arg0))
 
 (define-extern reset-pac (function none))
+(define-extern runs-on-jak-spawn (function none))
 (defmethod initialize! ((this game-info) (cause symbol) (save-to-load game-save) (continue-point-override string))
   "Initialize the game-info.
     The cause can be 'dead if you die, or 'game to reset everything.
@@ -176,6 +177,7 @@
   (kill-current-level-hint '() '() 'die)
   (case cause
     (('game)
+     (runs-on-jak-spawn) ;; trigger hook to run music-manager
      ;; we are doing a full restart.
      ;; reset everything!
      (reset-all-hint-controls)
