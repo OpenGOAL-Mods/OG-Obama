@@ -136,7 +136,7 @@
   ;; geyser
   "ROCK"
   "GEYSER DOOR KEY"
-  "GEYSER WARPGATE KEY"
+  "GEYSER WARP KEY"
   ;; misty
   "CROWBAR"
   "BOMB"
@@ -454,6 +454,13 @@
             (suspend))
           ;; exited look-around
           )
+        ((>= *selected-pac-item-idx* 0)
+          (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (< *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-rock))
+                     (cpad-pressed? 0 x))
+            (pac-message "~2LHOW THE FUCK DID YOU DO THIS~0L")
+            (suspend))
+          )
         (else
           ;; don't actually count this as found yet
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
@@ -505,6 +512,13 @@
             (suspend))
           ;; exited look-around
           )
+        ((>= *selected-pac-item-idx* 0)
+          (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (< *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-door-key))
+                     (cpad-pressed? 0 x))
+            (pac-message "~2LHOW THE FUCK DID YOU DO THIS~0L")
+            (suspend))
+          )
         (else
           ;; don't actually count this as found yet
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
@@ -551,9 +565,24 @@
             (suspend))
           ;; exited look-around
           )
+        ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-rock)))
+          (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (< *selected-pac-item-idx* 0) (!= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-rock))
+                     (cpad-pressed? 0 x))
+            (pac-message "~2LYOU NEED A KEY, NOT A ROCK!~0L")
+            (suspend))
+          )
+        ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-door-key)))
+          (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (< *selected-pac-item-idx* 0) (!= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-door-key))
+                     (cpad-pressed? 0 x))
+            (pac-message "~2LTHAT\c12S THE WRONG KEY!~0L")
+            (suspend))
+          )
         (else
           ;; don't actually count this as found yet
           (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-crowbar)))
                      (and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id geyser-warp-key)))
                      (cpad-pressed? 0 x))
             (pac-message "~3LTHE WARPGATE IS LOCKED!~0L")
@@ -694,6 +723,13 @@
             (pac-message "~6LYOU USED THE CROWBAR TO BREAK OPEN THE DOOR!~0L")
             (suspend))
           ;; exited look-around
+          )        
+        ((and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-egg)))
+          (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (< *selected-pac-item-idx* 0) (!= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-egg))
+                     (cpad-pressed? 0 x))
+            (pac-message "~2LWHAT\c12S AN EGG GONNA DO?~0L")
+            (suspend))
           )
         (else
           ;; don't actually count this as found yet
@@ -725,6 +761,13 @@
             (pac-message "~6LYOU THROW THE EGG AT THE LURKER AND KILL HIM!~0L")
             (suspend))
           ;; exited look-around
+          )        
+        ((>= *selected-pac-item-idx* 0)
+          (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (< *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-egg))
+                     (cpad-pressed? 0 x))
+            (pac-message "~2LHOW THE FUCK DID YOU FIND THIS~0L")
+            (suspend))
           )
         (else
           ;; don't actually count this as found yet
@@ -755,6 +798,27 @@
             (pac-message "~6LYOU USE THE BOMB AND BLOW UP THE WALL!~0L")
             (suspend))
           ;; exited look-around
+          )        
+        ((>= *selected-pac-item-idx* 0)
+          (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (< *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-bomb))
+                     (cpad-pressed? 0 x))
+            (pac-message "~19LTHE INVISIBLE WALL CONSUMES YOU...~0L")
+            (suspend))
+          (send-event *target* 'no-look-around (seconds 1.5))
+          ;; exited look-around
+          (process-grab? *target*)
+          ;; shrink jak and lock him at wall
+          (dotimes (i 120)
+            (vector-float*! (-> *target* root scale) (-> *target* root scale) 0.995)
+            (vector-copy! (-> *target* root trans) (-> *pac-task-list* (pac-task-id misty-wall) trans))
+            (suspend)
+            )
+          ;; kill until dying :P
+          (until (or (not *target*) (logtest? (-> *target* state-flags) (state-flags dying)))
+            (send-event *target* 'attack #f (static-attack-info ((mode 'endlessfall))))
+            (suspend)
+            )
           )
         (else
           ;; don't actually count this as found yet
@@ -786,6 +850,20 @@
             (pac-message "~6LYOU SHOOT THE ZEPPELIN LURKER!~0L")
             (suspend))
           ;; exited look-around
+          )
+        ((>= *selected-pac-item-idx* 0)
+          (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (and (>= *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-gun)))
+                     (cpad-pressed? 0 x))
+            (pac-message "~19LOH NO! THE ZEPPELIN LURKER BROKE FREE!~0L")
+            (suspend))
+          (send-event *target* 'no-look-around (seconds 1.5))
+          ;; exited look-around
+          (process-grab? *target*)
+          ;; kill until dying :P
+          (until (or (not *target*) (logtest? (-> *target* state-flags) (state-flags dying)))
+            (send-event *target* 'attack-invinc #f (static-attack-info ((mode 'melt))))
+            (suspend))
           )
         (else
           ;; don't actually count this as found yet
@@ -844,6 +922,20 @@
             (pac-message "~6LYOU CAUGHT A WILD GOL!~0L")
             (suspend))
           ;; exited look-around
+          )
+        ((>= *selected-pac-item-idx* 0)
+          (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
+                     (< *selected-pac-item-idx* 0) (= (-> *pac-items* *selected-pac-item-idx*) (pac-item-id misty-pokeball))
+                     (cpad-pressed? 0 x))
+            (pac-message "~19LI KNOW HOW YOU FOUND THIS...~0L")
+            (suspend))
+          (send-event *target* 'no-look-around (seconds 1.5))
+          ;; exited look-around
+          (process-grab? *target*)
+          ;; kill until dying :P
+          (until (or (not *target*) (logtest? (-> *target* state-flags) (state-flags dying)))
+            (send-event *target* 'attack-invinc #f (static-attack-info ((mode 'dark-eco-pool))))
+            (suspend))
           )
         (else
           ;; don't actually count this as found yet
