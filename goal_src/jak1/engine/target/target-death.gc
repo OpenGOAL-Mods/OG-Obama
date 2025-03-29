@@ -52,6 +52,8 @@
       (remove-setting! 'music))
   :code
     (behavior ((arg0 continue-point))
+      (format 0 "target-continue ~A~%" (-> arg0 name))
+      (runs-on-jak-spawn) ;; trigger hook for mod base mod-base-change
       (set-time! (-> self state-time))
       (if (-> *art-control* reserve-buffer) (reserve-free *art-control* (-> *art-control* reserve-buffer heap)))
       (add-setting! 'bg-a 'abs 1.0 0)
@@ -285,7 +287,6 @@
               (car (-> s5-8 continues))))))
       (ja-channel-set! 1)
       (ja :group! eichar-stance-loop-ja)
-      (runs-on-jak-spawn) ;; trigger hook for mod base mod-base-change
       (suspend)
       (logior! (-> self control status) (cshape-moving-flags onsurf onground tsurf))
       (go target-stance))

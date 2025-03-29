@@ -310,19 +310,51 @@ if the result of rand-vu-int-range is 1, then DANCE! if it is not 1, then Don't 
   (<= (vector-vector-distance (target-pos 0) (set-vector! (new-stack-vector0) x y z 1.0)) (/ w 2.0)))
 
 (defun music-manager ()
-  (stop-main-music)
+  ;; (stop-main-music)
   (case (-> (level-get-target-inside *level*) name)
-    (('title 'training 'misty)
-     ;;  (if (> (knuth-rand-int-range 0 15) (+ 8 5))
-     (play-main-music "music.mp3" (the int (* (-> *setting-control* default music-volume) 0.67)))
-     ;;   (play-main-music "SND/music-test-zone-track2.mp3" (the int (-> *setting-control* default music-volume))))
-     )
-    ;;Add more cases here for each level
+    (('title)
+     ;; dont play music until we leave ndi screen
+     (until (= (-> *target* next-state name) 'target-title-wait)
+      (suspend))
+     (format 0 "title spawn music~%")
+     (play-main-music "music.mp3" (the int (* (-> *setting-control* default music-volume) 0.67))))
+    ;; (('training 'misty)
     (else
-     (play-main-music "" (the int (-> *setting-control* default music-volume)))
-     ;;(stop-main-music) This function is broken but playing a invalid sound does the same thing
-     ))
+     (format 0 "training/misty spawn music~%")
+     (play-main-music "music.mp3" (the int (* (-> *setting-control* default music-volume) 0.67))))
+    ;;Add more cases here for each level
+    ;; (else
+    ;;  (play-main-music "" (the int (-> *setting-control* default music-volume)))
+    ;;  ;;(stop-main-music) This function is broken but playing a invalid sound does the same thing
+    ;;  )
+    )
   (none))
+
+(defun spawn-credits ()
+  (when (process-by-name "credits" *active-pool*)
+    (deactivate (process-by-name "credits" *active-pool*)))
+
+  (process-spawn-function process
+    :name "credits"
+    (lambda :behavior process ()
+      (stack-size-set! (-> self top-thread) 512)
+      (let ((credits-done? #f)
+            (credits-pos 0.0)
+            (f28-0 0.5))
+        (until credits-done?
+          (hide-hud-quick)
+          (set! credits-done? (draw-end-credits (the int credits-pos)))
+          (if (and *cheat-mode* (cpad-pressed? 0 triangle)) (set! credits-done? #t))
+          (cond
+            ((paused?))
+            ((and (< 1300.0 credits-pos) (cpad-hold? 0 circle x))
+              (set! f28-0 (seek f28-0 16.0 (* 4.0 (seconds-per-frame))))
+              (+! credits-pos (* f28-0 (-> *display* time-adjust-ratio))))
+            (else (set! f28-0 (seek f28-0 0.5 (* 16.0 (seconds-per-frame)))) (+! credits-pos (* f28-0 (-> *display* time-adjust-ratio)))))
+          (suspend)))
+      )
+    )
+  )
 
 (defbehavior music-manager-proc process ()
   (music-manager)
