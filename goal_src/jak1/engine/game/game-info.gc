@@ -177,7 +177,7 @@
   (kill-current-level-hint '() '() 'die)
   (case cause
     (('game)
-     (runs-on-jak-spawn) ;; trigger hook to run music-manager
+     ;; (runs-on-jak-spawn) ;; trigger hook to run music-manager
      ;; we are doing a full restart.
      ;; reset everything!
      (reset-all-hint-controls)

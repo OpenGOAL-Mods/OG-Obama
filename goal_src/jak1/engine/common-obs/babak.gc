@@ -18,9 +18,20 @@
   :longest-edge (meters 1)
   :shadow babak-shadow-mg)
 
+(defskelgroup *babak-dummy-sg*
+  babak
+  babak-lod0-jg
+  -1
+  ((babak-lod0-mg (meters 20)) (babak-lod1-mg (meters 40)) (babak-lod2-mg (meters 999999)))
+  :bounds (static-spherem 0 2 0 3)
+  :longest-edge (meters 1)
+  :texture-level 2
+  :shadow babak-shadow-mg)
+
 (deftype babak-dummy (babak) ())
 
 (defbehavior babak-dummy-init-by-other babak-dummy ((trans vector) (quat quaternion))
+  (format 0 "trying to init babak-dummy~%")
   (initialize-collision self)
   (logior! (-> self mask) (process-mask enemy pause))
   (process-mask-clear! (-> self mask) actor-pause)
@@ -36,6 +47,7 @@
   (nav-enemy-method-48 self)
   (logclear! (-> self nav-enemy-flags) (nav-enemy-flags navenmf12 navenmf5))
   (logior! (-> self nav-enemy-flags) (nav-enemy-flags navenmf1 disable-patrol))
+  (format 0 "init-ed babak-dummy going to idle~%")
   (go-virtual nav-enemy-idle)
   (none))
 
@@ -252,6 +264,17 @@
 
 (defmethod nav-enemy-method-48 ((this babak))
   (initialize-skeleton this *babak-sg* '())
+  (init-defaults! this *babak-nav-enemy-info*)
+  (set! (-> this neck up) (the-as uint 0))
+  (set! (-> this neck nose) (the-as uint 1))
+  (set! (-> this neck ear) (the-as uint 2))
+  0
+  (none))
+
+(defmethod nav-enemy-method-48 ((this babak-dummy))
+  (format 0 "before init-skel~%")
+  (initialize-skeleton this *babak-dummy-sg* '())
+  (format 0 "after init-skel~%")
   (init-defaults! this *babak-nav-enemy-info*)
   (set! (-> this neck up) (the-as uint 0))
   (set! (-> this neck nose) (the-as uint 1))

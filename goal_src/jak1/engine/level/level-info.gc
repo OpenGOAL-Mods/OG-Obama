@@ -137,7 +137,7 @@
        :nickname 'vi1
        :packages '(village1)
        :sound-banks '(village1)
-       :music-bank 'village1
+       :music-bank #f ;; 'village1
        :ambient-sounds
        '()
        :mood '*village1-mood*
@@ -281,7 +281,7 @@
        :nickname 'bea
        :packages '(beach)
        :sound-banks '(beach)
-       :music-bank 'beach
+       :music-bank #f ;; 'beach
        :ambient-sounds
        '()
        :mood '*beach-mood*
@@ -334,7 +334,7 @@
        :nickname 'jun
        :packages '(jungle)
        :sound-banks '(jungle)
-       :music-bank 'jungle
+       :music-bank #f ;; 'jungle
        :ambient-sounds
        '()
        :mood '*jungle-mood*
@@ -387,7 +387,7 @@
        :nickname 'jub
        :packages '(jungleb)
        :sound-banks '(jungleb)
-       :music-bank 'jungleb
+       :music-bank #f ;; 'jungleb
        :ambient-sounds
        '()
        :mood '*jungleb-mood*
@@ -452,13 +452,13 @@
              :name "misty-start"
              :level 'misty
              :trans
-             (new 'static 'vector :x 164316.78 :y 15128.576 :z 3390588.0 :w 1.0)
+             (new 'static 'vector :x (meters 0.3206) :y (meters 2.4318) :z (meters 706.2658) :w 1.0)
              :quat
-             (new 'static 'quaternion :y -0.2339 :w 0.9722)
+             (new 'static 'quaternion :y 0.0842 :w 0.9964)
              :camera-trans
-             (new 'static 'vector :x 204089.34 :y 36257.793 :z 3358341.0 :w 1.0)
+             (new 'static 'vector :x (meters -1.8948) :y (meters 7.5799) :z (meters 693.9637) :w 1.0)
              :camera-rot
-             (new 'static 'array float 9 0.6381 0.0 0.7699 -0.0938 0.9925 0.0777 -0.7642 -0.1218 0.6333)
+             (new 'static 'array float 9 0.9839 0.0000 -0.1782 0.0216 0.9926 0.1194 0.1769 -0.1213 0.9767)
              :load-commands
              '((special "med-res-level-1" #t)
               (special "med-res-level-2" #t)
@@ -622,7 +622,7 @@
        :nickname 'fic
        :packages '(firecanyon)
        :sound-banks '(firecanyon)
-       :music-bank 'firecanyon
+       :music-bank #f ;; 'firecanyon
        :ambient-sounds
        '()
        :mood '*firecanyon-mood*
@@ -693,7 +693,7 @@
        :nickname 'vi2
        :packages '(village2)
        :sound-banks '(village2)
-       :music-bank 'village2
+       :music-bank #f ;; 'village2
        :ambient-sounds
        '()
        :mood '*village2-mood*
@@ -784,7 +784,7 @@
        :nickname 'sun
        :packages '(sunken)
        :sound-banks '(sunken)
-       :music-bank 'sunken
+       :music-bank #f ;; 'sunken
        :ambient-sounds
        '()
        :mood '*sunken-mood*
@@ -894,7 +894,7 @@
        :packages
        '()
        :sound-banks '(sunken)
-       :music-bank 'sunken
+       :music-bank #f ;; 'sunken
        :ambient-sounds
        '()
        :mood '*sunkenb-mood*
@@ -965,7 +965,7 @@
        :nickname 'swa
        :packages '(swamp)
        :sound-banks '(swamp)
-       :music-bank 'swamp
+       :music-bank #f ;; 'swamp
        :ambient-sounds
        '()
        :mood '*swamp-mood*
@@ -1166,7 +1166,7 @@
        :nickname 'rol
        :packages '(rolling)
        :sound-banks '(rolling)
-       :music-bank 'rolling
+       :music-bank #f ;; 'rolling
        :ambient-sounds
        '()
        :mood '*rolling-mood*
@@ -1218,7 +1218,7 @@
        :nickname 'ogr
        :packages '(ogre)
        :sound-banks '(ogre)
-       :music-bank 'ogre
+       :music-bank #f ;; 'ogre
        :ambient-sounds
        '()
        :mood '*ogre-mood*
@@ -1308,7 +1308,7 @@
        :nickname 'vi3
        :packages '(village3)
        :sound-banks '(village3)
-       :music-bank 'village3
+       :music-bank #f ;; 'village3
        :ambient-sounds
        '()
        :mood '*village3-mood*
@@ -1399,7 +1399,7 @@
        :nickname 'sno
        :packages '(snow)
        :sound-banks '(snow)
-       :music-bank 'snow
+       :music-bank #f ;; 'snow
        :ambient-sounds
        '()
        :mood '*snow-mood*
@@ -1604,7 +1604,7 @@
        :nickname 'mai
        :packages '(maincave)
        :sound-banks '(maincave)
-       :music-bank 'maincave
+       :music-bank #f ;; 'maincave
        :ambient-sounds
        '()
        :mood '*maincave-mood*
@@ -1694,7 +1694,7 @@
        :nickname 'dar
        :packages '(darkcave)
        :sound-banks '(darkcave)
-       :music-bank 'maincave
+       :music-bank #f ;; 'maincave
        :ambient-sounds
        '()
        :mood '*darkcave-mood*
@@ -1746,7 +1746,7 @@
        :nickname 'rob
        :packages '(robocave)
        :sound-banks '(robocave)
-       :music-bank 'maincave
+       :music-bank #f ;; 'maincave
        :ambient-sounds
        '()
        :mood '*robocave-mood*
@@ -1817,7 +1817,7 @@
        :nickname 'lav
        :packages '(lavatube)
        :sound-banks '(lavatube)
-       :music-bank 'lavatube
+       :music-bank #f ;; 'lavatube
        :ambient-sounds
        '()
        :mood '*lavatube-mood*
@@ -1926,7 +1926,7 @@
        :nickname 'cit
        :packages '(citadel)
        :sound-banks '(citadel)
-       :music-bank 'citadel
+       :music-bank #f ;; 'citadel
        :ambient-sounds
        '()
        :mood '*citadel-mood*
@@ -2150,7 +2150,7 @@
        :nickname 'fin
        :packages '(finalboss)
        :sound-banks '(finalboss)
-       :music-bank 'finalboss
+       :music-bank #f ;; 'finalboss
        :ambient-sounds
        '()
        :mood '*finalboss-mood*
@@ -2256,7 +2256,7 @@
        :packages
        '()
        :sound-banks '(village1)
-       :music-bank 'village1
+       :music-bank #f ;; 'village1
        :ambient-sounds
        '()
        :mood '*default-mood*
@@ -2309,7 +2309,7 @@
        '()
        :sound-banks
        '()
-       :music-bank 'village1
+       :music-bank #f ;; 'village1
        :ambient-sounds
        '()
        :mood '*village1-mood*

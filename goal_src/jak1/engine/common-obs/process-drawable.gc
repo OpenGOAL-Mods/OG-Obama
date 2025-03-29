@@ -304,6 +304,9 @@
   (none))
 
 (defstate process-drawable-art-error (process-drawable)
+  :enter (behavior ((arg0 string))
+    (format 0  "~s art error for ~s~%" arg0 (-> self name))
+    )
   :code
     (behavior ((arg0 string))
       (logior! (-> self entity extra perm status) (entity-perm-status bit-1))
@@ -337,6 +340,7 @@
     ;; (format 0 "init-skel for proc-draw ~A~%" (-> obj name))
     (let ((s4-0 (load-to-heap-by-name (-> s1-0 art-group) (-> arg0 art-group-name) #f global (-> arg0 version))))
       (when (or (zero? s4-0) (or (not s4-0) (!= (-> s4-0 type) art-group)))
+        (format 0 "s4-0 ~A / ~A ~%" s4-0 (-> s4-0 type))
         (go process-drawable-art-error "art-group")
         (set! s3-0 (the-as draw-control #f))
         (goto cfg-59))

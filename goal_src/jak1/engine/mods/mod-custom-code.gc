@@ -215,7 +215,7 @@
     (new 'static 'pac-ambient
       :id (pac-ambient-id misty-start)
       :filepath "obama/misty-start.mp3"
-      :trans (new 'static 'vector :x (meters  40.11) :y (meters 3.69) :z (meters 827.78) :w (meters 10))
+      :trans (new 'static 'vector :x (meters    0.77)   :y (meters 2.50) :z (meters 708.35) :w (meters 10))
       :can-play? (lambda () (and *target* (logtest? (-> *target* control status) (cshape-moving-flags onsurf onground tsurf))))
       :played? #f
       )
@@ -807,10 +807,9 @@
             (suspend))
           (send-event *target* 'no-look-around (seconds 1.5))
           ;; exited look-around
-          (process-grab? *target*)
           ;; shrink jak and lock him at wall
           (dotimes (i 120)
-            (vector-float*! (-> *target* root scale) (-> *target* root scale) 0.995)
+            (vector-float*! (-> *target* root scale) (-> *target* root scale) 0.95)
             (vector-copy! (-> *target* root trans) (-> *pac-task-list* (pac-task-id misty-wall) trans))
             (suspend)
             )
@@ -859,7 +858,6 @@
             (suspend))
           (send-event *target* 'no-look-around (seconds 1.5))
           ;; exited look-around
-          (process-grab? *target*)
           ;; kill until dying :P
           (until (or (not *target*) (logtest? (-> *target* state-flags) (state-flags dying)))
             (send-event *target* 'attack-invinc #f (static-attack-info ((mode 'melt))))
@@ -931,7 +929,6 @@
             (suspend))
           (send-event *target* 'no-look-around (seconds 1.5))
           ;; exited look-around
-          (process-grab? *target*)
           ;; kill until dying :P
           (until (or (not *target*) (logtest? (-> *target* state-flags) (state-flags dying)))
             (send-event *target* 'attack-invinc #f (static-attack-info ((mode 'dark-eco-pool))))
@@ -956,13 +953,16 @@
     :can-find? (lambda () (-> *pac-task-list* (pac-task-id misty-gol) found?)) ;; must catch gol first
     :on-find (lambda :behavior process ((this pac-task))
       (true! (-> this found?))
-      ;; TODO - credits
-      ;; (send-event (process-by-ename "warp-gate-switch-8") 'trigger)
+      (send-event (process-by-ename "fishermans-boat-2") 'ignition)
       (until (or (not (and *target* (name= (-> *target* state name) 'target-look-around)))
                  (cpad-pressed? 0 x))
         (pac-message "~6LYOU STARTED UP THE BOAT!~0L")
         (suspend))
       ;; exited look-around
+      (spawn-credits)
+      (send-event *target* 'no-look-around (seconds 1.5))
+      ;; just let fishermans-boat check if misty-leave is found instead, in fishermans-boat-leave-dock?
+      ;; (send-event (process-by-ename "fishermans-boat-2") 'go-player-control)
       (none)
       )
     :found? #f)
@@ -1083,6 +1083,9 @@
     )
     (none)
   )
+
+(defun pac-boat-leave? ()
+  (-> *pac-task-list* (pac-task-id misty-leave) found?))
 
 (defun runs-every-frame ()
   ;;(increase-power-cell-by-one) This is a call to increase-power-cell-by-one defined in mod-common-functions.gc
