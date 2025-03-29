@@ -43,8 +43,9 @@
   (obamanated 16)
   (republican 17)
   (caught-em-all 18)
+  (the-end 19)
   
-  (max 19)
+  (max 20)
   )
 
 (deftype pac-ambient (structure)
@@ -294,6 +295,13 @@
       :filepath "obama/caught-em-all.mp3"
       :trans #f
       :can-play? (lambda () (-> *pac-task-list* (pac-task-id misty-gol) found?))
+      :played? #f
+      )
+    (new 'static 'pac-ambient
+      :id (pac-ambient-id the-end)
+      :filepath "the-end.mp3"
+      :trans #f
+      :can-play? (lambda () (-> *pac-task-list* (pac-task-id misty-leave) found?))
       :played? #f
       )
     )

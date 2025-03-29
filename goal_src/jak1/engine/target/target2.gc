@@ -483,7 +483,8 @@
     (behavior ()
       (set! (-> self control unknown-surface00) *grab-mods*)
       (set! (-> self neck flex-blend) 0.0)
-      (logior! (-> self state-flags) (state-flags invulnerable grabbed))
+      (logior! (-> self state-flags) (state-flags grabbed))
+      ;; (logior! (-> self state-flags) (state-flags invulnerable grabbed))
       (set! (-> self control unknown-uint20) (the-as uint 'stance)))
   :exit
     (behavior ()
