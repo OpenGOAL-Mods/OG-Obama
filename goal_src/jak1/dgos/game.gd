@@ -351,6 +351,7 @@
   "geyser-rock-ag.go"
   "geyser-lock-ag.go"
   "geyser-warp-key-ag.go"
+  "geyser-door-key-ag.go"
   ;; misty custom actors
   "misty-actors.o"
   "misty-crowbar-ag.go"
