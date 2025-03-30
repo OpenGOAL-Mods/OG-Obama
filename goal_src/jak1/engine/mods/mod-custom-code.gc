@@ -77,7 +77,6 @@
   (max              11)
   )
 
-
 (defenum pac-task-id
   :type uint32
   (none                   0)
@@ -129,8 +128,7 @@
 (define *pac-item-count* 0)
 (define *selected-pac-item-idx* -1)
 
-(defconstant *pac-items-max* 32)
-(define *pac-item-names* (the-as (array string) (new 'static 'boxed-array :type string :length *pac-items-max* :allocated-length *pac-items-max*
+(define *pac-item-names* (the-as (array string) (new 'static 'boxed-array :type string :length (pac-item-id max) :allocated-length (pac-item-id max)
   "NONE"
   ;; test
   "KEIRA\c12S KEYS"
@@ -230,7 +228,7 @@
     (new 'static 'pac-ambient
       :id (pac-ambient-id arena)
       :filepath "obama/arena.mp3"
-      :trans (new 'static 'vector :x (meters -1.87) :y (meters 16.91) :z (meters 884.63) :w (meters 10))
+      :trans (new 'static 'vector :x (meters -1.87) :y (meters 16.91) :z (meters 884.63) :w (meters 18))
       :can-play? (lambda () 
         ;; havent found door, in target-hit state, no attacker (bonk = hit yourself)
         (and (not (-> *pac-task-list* (pac-task-id misty-door) found?))
@@ -307,15 +305,16 @@
     )
   )
 )
-
+(define-extern update-pac-hud (function none))
 ;; current available items
-(define *pac-items* (the-as (array pac-item-id) (new 'static 'boxed-array :type pac-item-id :length *pac-items-max* :allocated-length *pac-items-max*)))
+(define *pac-items* (the-as (array pac-item-id) (new 'static 'boxed-array :type pac-item-id :length (pac-item-id max) :allocated-length (pac-item-id max))))
 
 (defun add-pac-item ((item pac-item-id))
-  (when (< *pac-item-count* *pac-items-max*)
+  (when (< *pac-item-count* (pac-item-id max))
     (set! (-> *pac-items* *pac-item-count*) item)
     (+! *pac-item-count* 1)
     )
+  (update-pac-hud)
   (none)
   )
 
@@ -339,6 +338,8 @@
         )
       )
     )
+  (set! *selected-pac-item-idx* -1)
+  (update-pac-hud)
   (none)
   )
 
@@ -991,6 +992,76 @@
   (none)
   )
 
+(deftype pac-hud (structure)
+  (
+    (hud handle)
+    )
+  )
+(define *pac-hud* (new 'static 'pac-hud))
+(set! (-> *pac-hud* hud) (the-as handle #f))
+
+(defun get-pac-hud-skel ((id pac-item-id))
+  (case id
+    (((pac-item-id geyser-rock)) *geyser-rock-sg*)
+    (((pac-item-id geyser-door-key)) *geyser-door-key-sg*)
+    (((pac-item-id geyser-warp-key)) *geyser-warp-key-sg*)
+    (((pac-item-id misty-crowbar)) *misty-crowbar-sg*)
+    (((pac-item-id misty-bomb)) *misty-bomb-sg*)
+    (((pac-item-id misty-egg)) *misty-egg-sg*)
+    (((pac-item-id misty-gun)) *misty-gun-sg*)
+    (((pac-item-id misty-pokeball)) *misty-pokeball-sg*)
+    (((pac-item-id misty-boat)) *misty-boat-sg*)
+    (else #f)
+    )
+  )
+
+(defun get-pac-hud-scale ((id pac-item-id))
+  (case id
+    ;; (((pac-item-id geyser-rock)) *geyser-rock-sg*)
+    ;; (((pac-item-id geyser-door-key)) *geyser-door-key-sg*)
+    ;; (((pac-item-id geyser-warp-key)) *geyser-warp-key-sg*)
+    (((pac-item-id misty-crowbar)) 0.03)
+    ;; (((pac-item-id misty-bomb)) *misty-bomb-sg*)
+    ;; (((pac-item-id misty-egg)) *misty-egg-sg*)
+    ;; (((pac-item-id misty-gun)) *misty-gun-sg*)
+    ;; (((pac-item-id misty-pokeball)) *misty-pokeball-sg*)
+    (((pac-item-id misty-boat)) 0.03)
+    (else 0.05)
+    )
+  )
+
+(defun update-pac-hud ()
+  ;; cleanup, if needed
+  (when (and *pac-hud* (-> *pac-hud* hud))
+    (deactivate-handle (-> *pac-hud* hud))
+    )
+  ;; spawn
+  (when (>= *selected-pac-item-idx* 0) ;; something is selected
+    (let ((skel (get-pac-hud-skel (-> *pac-items* *selected-pac-item-idx*)))
+          (scale (get-pac-hud-scale (-> *pac-items* *selected-pac-item-idx*))))
+      (when skel ;; non-#f skeleton
+        (let ((manipy (the manipy (-> (manipy-spawn (static-vector 0.0 0.0 0.0 1.0) #f skel #f :to *entity-pool*) 0))))
+          (when manipy
+            (set! (-> *pac-hud* hud) (process->handle manipy))
+            (set! (-> manipy draw dma-add-func) dma-add-process-drawable-hud-merc)
+            (set-vector! (-> manipy root trans) 0.0 -650.0 0.0 1.0)
+            (set-vector! (-> manipy root scale) scale scale scale 1.0)
+            (process-mask-set! (-> manipy mask) pause)
+            (process-mask-clear! (-> manipy mask) movie menu progress)
+            (set! (-> manipy root trans z) 2048.0)
+            ;; spin in place
+            (send-event manipy
+                        'trans-hook
+                        (lambda :behavior manipy ()
+                          (quaternion-rotate-y! (-> self root quat) (-> self root quat) (degrees (* 30.0 (seconds-per-frame))))))
+            )
+          )
+        )
+      )
+    )
+  (none)
+  )
+
 (define *pac-string* (new 'global 'string 128 (the-as string #f)))
 (defun check-point-and-click ()
   (cond
@@ -998,16 +1069,26 @@
       ;; first person
       (when (and (pause-allowed?)
                  (not (paused?)))
-        ;; dpad left/right to select item
-        (when (cpad-pressed? 0 left)
-          (-! *selected-pac-item-idx* 1))
-        (when (cpad-pressed? 0 right)
-          (+! *selected-pac-item-idx* 1))
-        ;; check under/overflow
-        (when (= *selected-pac-item-idx* -2)
-          (set! *selected-pac-item-idx* (- *pac-item-count* 1)))
-        (when (= *selected-pac-item-idx* *pac-item-count*)
-          (set! *selected-pac-item-idx* -1))
+        (let ((pac-item-changed? #f))
+          ;; dpad left/right to select item
+          (when (cpad-pressed? 0 left)
+            (true! pac-item-changed?)
+            (-! *selected-pac-item-idx* 1))
+          (when (cpad-pressed? 0 right)
+            (true! pac-item-changed?)
+            (+! *selected-pac-item-idx* 1))
+          ;; check under/overflow
+          (when (= *selected-pac-item-idx* -2)
+            (true! pac-item-changed?)
+            (set! *selected-pac-item-idx* (- *pac-item-count* 1)))
+          (when (= *selected-pac-item-idx* *pac-item-count*)
+            (true! pac-item-changed?)
+            (set! *selected-pac-item-idx* -1))
+          (when pac-item-changed?
+            ;; some change, update hud
+            (update-pac-hud)
+            )
+          )
         ;; print selected item
         (clear *pac-string*)
         (cond
@@ -1087,6 +1168,8 @@
     (else
       ;; not first person, reset tings
       (set! *selected-pac-item-idx* -1)
+      ;; reset hud
+      (update-pac-hud)
       )
     )
     (none)

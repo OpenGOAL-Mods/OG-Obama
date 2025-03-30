@@ -1668,6 +1668,7 @@
 (build-actor "geyser-rock" :gen-mesh #t)
 (build-actor "geyser-lock" :gen-mesh #f)
 (build-actor "geyser-warp-key" :gen-mesh #f)
+(build-actor "geyser-door-key" :gen-mesh #f)
 ;; misty actors
 (build-actor "misty-crowbar" :gen-mesh #f)
 (build-actor "misty-bomb" :gen-mesh #f)
