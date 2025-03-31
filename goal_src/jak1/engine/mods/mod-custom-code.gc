@@ -173,7 +173,7 @@
     (new 'static 'pac-ambient
       :id (pac-ambient-id rock)
       :filepath "obama/rock.mp3"
-      :trans (new 'static 'vector :x (meters -1334.09) :y (meters 4.72) :z (meters 1021.26) :w (meters 3))
+      :trans (new 'static 'vector :x (meters -1334.09) :y (meters 4.72) :z (meters 1021.26) :w (meters 4))
       :can-play? (lambda () #t)
       :played? #f
       )
@@ -239,7 +239,7 @@
     (new 'static 'pac-ambient
       :id (pac-ambient-id no-keyhole)
       :filepath "obama/no-keyhole.mp3"
-      :trans (new 'static 'vector :x (meters -169.0173) :y (meters 33.1154) :z (meters 910.3052) :w (meters 16))
+      :trans (new 'static 'vector :x (meters -169.0173) :y (meters 33.1154) :z (meters 910.3052) :w (meters 18))
       :can-play? (lambda () #t)
       :played? #f
       )
@@ -253,7 +253,7 @@
     (new 'static 'pac-ambient
       :id (pac-ambient-id another-guy)
       :filepath "obama/another-guy.mp3"
-      :trans (new 'static 'vector :x (meters -209.68) :y (meters 29.7) :z (meters 989.69) :w (meters 16))
+      :trans (new 'static 'vector :x (meters -209.68) :y (meters 29.7) :z (meters 989.69) :w (meters 18))
       :can-play? (lambda () #t)
       :played? #f
       )
@@ -1188,6 +1188,14 @@
   ;; no dax
   (when *target*
     (send-event *target* 'sidekick #f))
+
+  ;; pause/play music
+  (case *master-mode*
+    (('game)
+      (resume-main-music))
+    (else
+      (pause-main-music))
+    )
 
   ;; handle point and click stuff
   (check-point-and-click)
